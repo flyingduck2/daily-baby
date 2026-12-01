@@ -17,7 +17,8 @@
   --bg:#f6f5f1;--card:#fff;--ink:#24302d;--muted:#6b756f;--line:#e4e6df;
   --accent:#3f7d6e;--accent-soft:#e1efea;--accent-ink:#fff;
   --warn:#b96a12;--warn-soft:#fbeedb;--bad:#b3392f;--bad-soft:#f8e1de;--info:#566a7a;--info-soft:#e6ecf1;
-  --feed:#d9822b;--sleep:#5b6bc0;--diaper:#a8892a;--band:rgba(63,125,110,.14);
+  --feed:#d9822b;--breast:#d4637b;--sleep:#5b6bc0;--diaper:#a8892a;--band:rgba(63,125,110,.14);--band2:rgba(63,125,110,.38);--row:#eef0ea;--night:rgba(60,70,110,.09);
+  --st-good:var(--accent);--st-fine:#5f8fa8;--st-watch:var(--warn);--st-consult:var(--bad);--st-none:var(--muted);
   --shadow:0 1px 2px rgba(30,40,35,.06);
   color-scheme:light;
 }
@@ -25,7 +26,7 @@
   --bg:#141917;--card:#1d2421;--ink:#e8eeeb;--muted:#9aa7a1;--line:#2c3631;
   --accent:#6fb7a3;--accent-soft:#22362f;--accent-ink:#0f1a16;
   --warn:#e5a252;--warn-soft:#3a2d18;--bad:#ef8b80;--bad-soft:#3b2220;--info:#9db3c4;--info-soft:#232d35;
-  --feed:#ee9c52;--sleep:#8c9af0;--diaper:#d3b550;--band:rgba(111,183,163,.16);
+  --feed:#ee9c52;--breast:#ee8aa0;--sleep:#8c9af0;--diaper:#d3b550;--band:rgba(111,183,163,.16);--band2:rgba(111,183,163,.42);--row:#252d29;--night:rgba(150,160,220,.08);--st-fine:#8fb8cf;
   --shadow:none;color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -85,6 +86,30 @@ summary{cursor:pointer;font-weight:600}
 .legend{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .notice{font-size:12.5px;color:var(--muted);padding:8px 2px}
+.st-good{background:var(--accent-soft);color:var(--accent)}.st-fine{background:var(--info-soft);color:var(--info)}
+.st-watch{background:var(--warn-soft);color:var(--warn)}.st-consult{background:var(--bad-soft);color:var(--bad)}.st-none{background:var(--row);color:var(--muted)}
+.eyebrow{font-size:12px;color:var(--muted);margin-bottom:6px}
+.lead{font-size:17px;line-height:1.5;margin:0 0 10px;font-weight:650;letter-spacing:-.01em;text-wrap:pretty}
+.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:3px 4px 3px 10px;border:1px solid var(--line);border-radius:99px}
+.hero .notice{padding:8px 0 0}
+.sig .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.sig h2{margin:0}
+.big{display:flex;align-items:baseline;gap:6px;margin-top:4px;flex-wrap:wrap}.big b{font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.big>span{color:var(--muted);font-size:13px}.big .delta{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.rb{margin-top:2px}svg text.rbv{fill:var(--ink);font-weight:700;font-size:11px}
+.bandtext{font-size:11.5px;color:var(--muted);margin-top:-2px}
+.line{margin:8px 0 0}
+.subs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.trend{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.trend .seq{color:var(--ink);font-variant-numeric:tabular-nums}
+ul.hl{list-style:none;padding:0;margin:0}ul.hl li{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line)}ul.hl li:first-child{border-top:0}
+.arr{color:var(--accent);font-size:10px;padding-top:4px;flex:none}
+.todo{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.todo:first-of-type{border-top:0}
+.todo>span{min-width:0}.btn.mini{padding:4px 10px;font-size:12.5px;flex:none}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.tile>span{font-size:12.5px;color:var(--muted)}.tile b{font-size:20px;font-variant-numeric:tabular-nums}.tile b small{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+details.more summary{font-weight:600}details.more{padding:14px}
+.tbl{overflow-x:auto}.tbl table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}.tbl th{color:var(--muted);text-align:left;font-weight:500}.tbl td,.tbl th{padding:4px 6px 4px 0;white-space:nowrap}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
@@ -241,93 +266,188 @@ function feedInterval(n){
   return g.length>=4?g.reduce((a,b)=>a+b,0)/g.length:null;
 }
 
-/* ===================== 분석 엔진 ===================== */
-function analyze(n){
-  const a=ageInfo(),g=stageFor(a.months),w=windowStats(n),pw=windowStats(n,n),items=[];
-  const delta=(k)=>{const c=w.avg(k),p=pw.used.length>=3?pw.avg(k):null;return(c!=null&&p)?(c-p)/p*100:null};
-  const st=(v,lo,hi)=>v<lo?'low':v>hi?'high':'ok';
-  const ml=w.avg('ml'),feeds=w.avg('feeds'),bm=w.avg('breastMin'),bf=w.avg('breastFeeds');
-  const breastDominant=bm!=null&&(ml==null||ml<150);
-  const mixed=ml!=null&&bf!=null&&bf>=1&&!breastDominant;
-  // 수유량
-  if(mixed){
-    const per=w.avg('formulaFeeds')?ml/w.avg('formulaFeeds'):null;
-    items.push({k:'milk',title:'수유 구성 (혼합수유)',val:`분유 ${f0(ml)}ml + 직수 ${f0(bm||0)}분`,status:'info',
-      msg:`분유 하루 평균 ${f0(ml)}ml${per?`(1회 ${f0(per)}ml, 이 시기 일반 ${g.per})`:''} + 직수 ${f1(bf)}회·${f0(bm||0)}분. 직수 섭취량은 알 수 없어서 총량은 평가하지 않아요. 횟수, 소변 기저귀, 체중 증가로 충분히 먹는지 확인합니다.`,
-      tips:[]});
-  }else if(ml!=null&&!breastDominant){
-    const s=st(ml,g.ml[0],g.ml[1]),per=w.avg('formulaFeeds')?ml/w.avg('formulaFeeds'):null,d=delta('ml');
-    let msg,tips=[];
-    if(s==='ok')msg=`하루 평균 ${f0(ml)}ml로 ${g.label} 일반 범위(${g.ml[0]}~${g.ml[1]}ml 안팎)에 들어와요.`;
-    else if(s==='low'){msg=`하루 평균 ${f0(ml)}ml로 일반 범위(${g.ml[0]}~${g.ml[1]}ml)보다 적은 편이에요. 모유(직수)를 병행하면 기록에 안 잡혀 정상일 수 있어요.`;
-      tips=['직수 기록이 빠지지 않았는지 확인해 보세요.','체중이 잘 늘고 소변 기저귀가 충분하면 대개 괜찮습니다. 다음 소아과 방문 때 체중 증가를 확인하세요.','수유 간격이 4시간을 넘는다면 조금 앞당겨 보세요.']}
-    else{msg=`하루 평균 ${f0(ml)}ml로 일반 범위(최대 ${g.ml[1]}ml 안팎)보다 많은 편이에요.`;
-      tips=['분유는 보통 하루 960ml(32oz)를 넘기지 않는 것이 권장됩니다.','구토·역류가 잦거나 체중이 빠르게 늘면 1회량을 줄이고 소아과와 상의하세요.','울 때마다 먹이기보다 졸림·트림·안아주기 등 다른 달래기를 먼저 시도해 보세요.']}
-    if(per)msg+=` 1회 평균 ${f0(per)}ml (이 시기 일반 ${g.per}).`;
-    if(d!=null&&Math.abs(d)>=10)msg+=` 직전 ${n}일보다 ${d>0?'+':''}${f0(d)}% 변화했어요.`;
-    items.push({k:'milk',title:'수유량(분유·젖병)',val:f0(ml)+'ml/일',status:s,msg,tips});
-  }else if(bm!=null){
-    items.push({k:'milk',title:'직수(모유) 위주',val:f0(bm)+'분/일',status:'info',
-      msg:'직수는 섭취량을 알 수 없어서 용량 평가를 하지 않았어요. 횟수, 소변 기저귀 수, 체중 증가로 충분히 먹는지 확인합니다.',tips:['하루 소변 기저귀 6개 이상이면 대체로 충분히 먹고 있는 신호예요.']});
-  }
-  // 수유 횟수
-  if(feeds!=null){
-    let s=st(feeds,g.feeds[0],g.feeds[1]);const iv=feedInterval(n);
-    if(s!=='ok'&&items[0]&&items[0].status==='ok')s='info';
-    let msg=`하루 평균 ${f1(feeds)}회 (이 시기 일반 ${g.feeds[0]}~${g.feeds[1]}회).`;
-    if(iv)msg+=` 평균 수유 간격 ${f1(iv)}시간.`;
-    const tips=[];
-    if(s==='low'&&a.months<1)tips.push('생후 1개월 이내에는 4시간 이상 자면 깨워서 먹이세요.');
-    if(s==='low'&&a.months>=1)tips.push('아기 신호(입 오물거림, 손 빨기)에 맞춰 먹이고, 수유 간격이 너무 길어지지 않게 해보세요.');
-    if(s==='high')tips.push('잦은 소량 수유는 흔해요. 1회량·체중 증가가 괜찮은지 같이 보세요.');
-    items.push({k:'feeds',title:'수유 횟수',val:f1(feeds)+'회/일',status:s,msg,tips});
-  }
-  // 이유식
-  const sol=w.avg('solids');
-  if(g.solids&&sol!=null)items.push({k:'solid',title:'이유식',val:f1(sol)+'회/일',status:st(sol,g.solids[0],g.solids[1]),
-    msg:`하루 평균 ${f1(sol)}회 (이 시기 일반 ${g.solids[0]}~${g.solids[1]}회).`,tips:[]});
-  // 수면
-  const sl=w.avg('sleep');
-  if(sl!=null){
-    const wide=a.months<4?[11,19]:a.months<12?[10,18]:[9,16];
-    let s=st(sl,g.sleep[0],g.sleep[1]);const night=w.avg('night'),lg=w.avg('longest');
-    let msg=`하루 평균 ${f1(sl)}시간 (권장 ${g.sleep[0]}~${g.sleep[1]}시간, 낮잠 포함).`;
-    if(s!=='ok'&&sl>=wide[0]&&sl<=wide[1]){s='info';msg+=` 권장 범위를 조금 벗어났지만 수면재단이 "적절할 수 있다"고 보는 범위(${wide[0]}~${wide[1]}시간) 안이에요. 아기마다 편차가 크니 기분·수유·체중 증가가 좋으면 크게 걱정하지 않아도 돼요.`}
-    if(night!=null)msg+=` 밤(19~07시) 수면 ${f1(night)}시간, 낮 ${f1(sl-night)}시간.`;
-    if(lg)msg+=` 가장 긴 연속 수면 평균 ${f1(lg)}시간.`;
-    const tips=[];
-    if(s==='low')tips.push('낮잠 기록이 빠졌는지 확인하세요. 실제로 적다면 깨어 있는 시간이 너무 길지 않은지(이 시기 '+g.awake+') 살펴보세요.','졸린 신호(하품, 눈 비빔, 멍해짐)를 놓치면 과피로로 더 못 잘 수 있어요.');
-    if(s==='high')tips.push('잘 자는 건 대체로 좋지만, 수유 간격이 너무 벌어지지 않게 하고 체중 증가를 확인하세요.');
-    if(night!=null&&sl>0&&night/sl<0.5&&a.months>=2)tips.push('낮·밤 구분이 아직 약한 편이에요. 낮엔 밝게 놀아주고 밤엔 불을 낮추고 조용히 수유해 보세요.');
-    items.push({k:'sleep',title:'수면',val:f1(sl)+'시간/일',status:s,msg,tips});
-  }
-  // 기저귀
-  const wet=w.avg('wet'),poo=w.avg('poo');
-  if(wet!=null){
-    const s=wet<4?'alert':wet<g.wet?'low':'ok';
-    let msg=`소변 기저귀 하루 평균 ${f1(wet)}개 (일반 ${g.wet}개 이상)`;
-    if(poo!=null)msg+=`, 대변 ${f1(poo)}회.`;else msg+='.';
-    const tips=[];
-    if(s==='alert')tips.push('소변 기저귀가 하루 4개 미만이면 탈수나 수유 부족 신호일 수 있어요. 소아과에 문의하세요.');
-    if(s==='low')tips.push('수유량이 충분한지 확인하고, 계속 적으면 소아과 상담을 권해요.');
-    items.push({k:'diaper',title:'기저귀(소변·대변)',val:f1(wet)+'개/일',status:s,msg,tips});
-  }
-  // 대변 간격
-  const lastPoo=S.records.filter(x=>x.t==='diaper'&&x.sub!=='pee').sort((x,y)=>y.ts-x.ts)[0];
-  if(lastPoo){const dd=Math.floor((startOfDay(Date.now())-startOfDay(lastPoo.ts))/DAY);
-    if(dd>=3)items.push({k:'poo',title:'대변 간격',val:dd+'일',status:(a.totalDays<42||(ml!=null&&!breastDominant))?'low':'info',
-      msg:`마지막 대변이 ${dd}일 전이에요. 생후 6주 이후 모유수유아는 며칠 건너뛰기도 하지만, 분유 수유아나 단단한 변·보챔이 있으면 소아과와 상의하세요.`,tips:['대변이 단단하거나 힘들어 하면 알려 주세요(변비 여부 확인).']});}
-  // 복용(투약) 기록
-  const meds=S.records.filter(x=>x.t==='med');
-  if(meds.length){
-    const dset=new Set(meds.map(x=>dkey(x.ts)));let k=0;for(const d of w.days)if(dset.has(dkey(d.ds)))k++;
-    const names=[...new Set(meds.map(x=>x.name).filter(x=>x&&x!=='투약'))].join(', ')||'투약';
-    items.push({k:'med',title:`복용 기록 (${names})`,val:`${k}/${w.days.length}일`,status:'info',
-      msg:`최근 ${w.days.length}일 중 ${k}일에 복용 기록이 있어요. 매일 먹이는데 기록만 빠진 날이 있을 수도 있어요.`,
-      tips:['모유수유 중인 아기는 비타민D를 하루 400IU 보충하도록 권장됩니다(제품 용량은 확인하세요).']});
-  }
-  return{a,g,items,w,partial:w.partial};
+/* ===================== 리포트 엔진 =====================
+   부모가 궁금한 4가지(잘 먹나·잘 자나·잘 싸나·잘 크나)에 각각 한 가지 판정을 내리고,
+   지난주와 비교해 달라진 점과 지금 챙길 일을 만든다. */
+const STL={good:'좋아요',fine:'괜찮아요',watch:'살펴보기',consult:'상담 권장',none:'기록 없음'};
+const schip=s=>`<span class="chip st-${s}">${STL[s]}</span>`;
+const hm=m=>m==null?'-':pad(Math.floor(m/60)%24)+':'+pad(Math.round(m%60)%60);
+const jong=w=>{const c=String(w).charCodeAt(String(w).length-1)-0xAC00;return c>=0&&c<11172&&c%28!==0};
+const topic=w=>w+(jong(w)?'은':'는');
+const babyName=()=>S.profile.name||'우리 아기';
+function bedtime(w){ // 18시 이후 시작해 90분 이상 이어진 첫 잠 = 밤잠 시작
+  const a=[];
+  for(const d of w.used){let best=null;
+    for(const x of S.records)if(x.t==='sleep'&&x.ts>=d.ds+18*H&&x.ts<d.ds+DAY&&x.end-x.ts>=90*6e4&&(best==null||x.ts<best))best=x.ts;
+    if(best)a.push((best-d.ds)/6e4)}
+  return a.length>=3?a.reduce((s,x)=>s+x,0)/a.length:null;
 }
+const perFeed=x=>{const m=x.avg('ml'),f=x.avg('formulaFeeds');return m&&f?m/f:null};
+
+function buildReport(){
+  const a=ageInfo(),g=stageFor(a.months);
+  const weeks=[3,2,1,0].map(i=>windowStats(7,7*i)),w=weeks[3],p=weeks[2];
+  const trend=k=>weeks.map(x=>x.used.length>=3?x.avg(k):null);
+  const dots=k=>w.used.map(d=>d[k]).filter(v=>v>0);
+  const sig=[];
+
+  // 1) 먹기
+  {const fc=w.avg('feeds'),ml=w.avg('ml'),ff=w.avg('formulaFeeds'),bf=w.avg('breastFeeds'),bm=w.avg('breastMin'),iv=feedInterval(7);
+   const s={key:'feed',title:'먹기',verb:'잘 먹고'};
+   if(fc==null)Object.assign(s,{status:'none',line:'최근 7일 수유 기록이 없어요.'});
+   else if(ml!=null&&!bf){const [lo,hi]=g.ml;
+     Object.assign(s,{status:ml<lo||ml>hi?'watch':'good',value:f0(ml),unit:'ml/일',avg:ml,prev:p.avg('ml'),fmt:f0,
+       axis:[0,Math.max(1200,...dots('ml'))],band:[lo,hi],bandText:`진한 띠: 이 시기 보통 ${lo}~${hi}ml`,dots:dots('ml'),trend:trend('ml'),
+       line:ml<lo?`하루 ${f0(ml)}ml로 이 시기 보통(${lo}~${hi}ml)보다 적어요. 소변 기저귀가 충분하고 체중이 잘 늘면 괜찮지만, 수유 간격이 너무 길지 않은지 살펴보세요.`
+           :ml>hi?`하루 ${f0(ml)}ml로 보통(${lo}~${hi}ml)보다 많아요. 자주 토하거나 체중이 너무 빨리 늘면 1회량을 줄여 보세요. 하루 960ml를 넘기지 않는 것이 일반적인 권고예요.`
+           :`하루 ${f0(ml)}ml로 이 시기 보통 범위 안이에요.`});
+   }else{const [lo,hi]=g.feeds;
+     Object.assign(s,{status:fc<lo?'watch':'good',value:f1(fc),unit:'회/일',avg:fc,prev:p.avg('feeds'),fmt:f1,
+       axis:[0,Math.max(14,Math.ceil(Math.max(...dots('feeds'))+1))],band:[lo,hi],bandText:`진한 띠: 이 시기 보통 ${lo}~${hi}회`,dots:dots('feeds'),trend:trend('feeds'),
+       line:(bf&&ml?'분유와 모유를 함께 먹고 있어요. 직수는 양을 잴 수 없어서, 횟수와 소변 기저귀 수로 충분히 먹는지 봐요. ':'')+
+         (fc<lo?`하루 ${f1(fc)}번은 보통(${lo}~${hi}번)보다 적어요. 수유 간격이 4시간 넘게 벌어지지 않게 해 보세요.`
+         :fc>hi?`하루 ${f1(fc)}번은 보통(${lo}~${hi}번)보다 자주 먹는 편이에요. 혼합수유나 성장급등기에 흔한 모습이에요.`
+         :`하루 ${f1(fc)}번은 이 시기 보통 범위 안이에요.`)});
+   }
+   s.sub=[ml!=null?`분유 ${f0(ml)}ml/일${ff?` (1회 ${f0(ml/ff)}ml)`:''}`:null,bf?`직수 ${f1(bf)}회 · ${f0(bm)}분`:null,iv?`평균 ${f1(iv)}시간 간격`:null].filter(Boolean);
+   sig.push(s)}
+
+  // 2) 잠
+  {const sl=w.avg('sleep'),s={key:'sleep',title:'잠',verb:'잘 자고'};
+   if(sl==null)Object.assign(s,{status:'none',line:'최근 7일 수면 기록이 없어요.'});
+   else{const rec=g.sleep,wide=a.months<4?[11,19]:a.months<12?[10,18]:[9,16];
+     const st=sl>=rec[0]&&sl<=rec[1]?'good':sl>=wide[0]&&sl<=wide[1]?'fine':'watch';
+     Object.assign(s,{status:st,value:f1(sl),unit:'시간/일',avg:sl,prev:p.avg('sleep'),fmt:f1,axis:[6,22],band:rec,wide,
+       bandText:`진한 띠: 권장 ${rec[0]}~${rec[1]}시간 · 연한 띠: 정상으로 보는 범위 ${wide[0]}~${wide[1]}시간`,dots:dots('sleep'),trend:trend('sleep'),
+       line:st==='good'?`하루 ${f1(sl)}시간 자요. 이 시기 권장 범위 안이에요.`
+           :st==='fine'?`하루 ${f1(sl)}시간 자요. 권장(${rec[0]}~${rec[1]}시간)보다 조금 ${sl<rec[0]?'적지만':'많지만'} 정상으로 보는 범위 안이라 괜찮아요.`
+           :`하루 ${f1(sl)}시간으로 정상 범위(${wide[0]}~${wide[1]}시간)를 벗어나요. 수면 기록이 빠지지 않았는지 먼저 보고, 계속되면 소아과와 상의하세요.`});
+     const night=w.avg('night'),lg=w.avg('longest'),bt=bedtime(w);
+     s.sub=[night!=null?`밤잠 ${f1(night)}시간 · 낮잠 ${f1(sl-night)}시간`:null,lg?`한 번에 최대 ${f1(lg)}시간`:null,bt!=null?`밤잠 시작 ${hm(bt)}`:null].filter(Boolean);}
+   sig.push(s)}
+
+  // 3) 기저귀
+  {const wet=w.avg('wet'),poo=w.avg('poo'),s={key:'diaper',title:'기저귀',verb:'잘 싸고'};
+   if(wet==null)Object.assign(s,{status:'none',line:'최근 7일 기저귀 기록이 없어요.'});
+   else{const lo=g.wet,st=wet>=lo?'good':wet>=4?'watch':'consult';
+     Object.assign(s,{status:st,value:f1(wet),unit:'개/일',avg:wet,prev:p.avg('wet'),fmt:f1,axis:[0,14],band:[lo,14],
+       bandText:`진한 띠: 소변 기저귀 ${lo}개 이상이면 충분히 먹고 있다는 신호`,dots:dots('wet'),trend:trend('wet'),
+       line:st==='good'?`소변 기저귀가 하루 ${f1(wet)}개예요. 충분히 먹고 있다는 신호예요.`
+           :st==='watch'?`소변 기저귀가 하루 ${f1(wet)}개로 기준(${lo}개 이상)보다 조금 적어요. 기록을 빠뜨린 게 아니라면 수유를 조금 늘리고 지켜보세요.`
+           :`소변 기저귀가 하루 ${f1(wet)}개로 4개 미만이에요. 수분이 부족하다는 신호일 수 있으니 소아과에 문의하세요.`});
+     const lp=S.records.filter(x=>x.t==='diaper'&&x.sub!=='pee').sort((x,y)=>y.ts-x.ts)[0];
+     s.sub=[poo!=null?`대변 하루 ${f1(poo)}회`:'최근 대변 기록 없음',lp?`마지막 대변 ${ago(lp.ts)}`:null].filter(Boolean);}
+   sig.push(s)}
+
+  // 4) 성장
+  {const s={key:'growth',title:'성장',verb:'잘 크고'};
+   const ws=S.records.filter(x=>x.t==='growth'&&x.w).sort((x,y)=>y.ts-x.ts);
+   if(!ws.length)Object.assign(s,{status:'none',line:'몸무게를 입력하면 또래와 비교한 위치와 하루 체중 증가량을 알려드려요.',action:'growth'});
+   else{const L=ws[0],pc=pctile('w',ageMonthsAt(L.ts),L.w),prev=ws.find(x=>(L.ts-x.ts)/DAY>=7);
+     let gpd=null,r=null;
+     if(prev){const d=(L.ts-prev.ts)/DAY,mo=ageMonthsAt((L.ts+prev.ts)/2);gpd=(L.w-prev.w)*1000/d;r=mo<3?[20,30]:mo<6?[15,20]:[10,15]}
+     let st=pc<3||pc>97?'watch':'good';if(gpd!=null&&gpd<r[0]*.7)st='watch';
+     const old=Math.floor((Date.now()-L.ts)/DAY);
+     Object.assign(s,{status:st,value:String(L.w),unit:'kg',avg:pc,pct:true,axis:[0,100],band:[3,97],bandText:'진한 띠: 또래 정상 범위(3~97 백분위)',dots:[],
+       line:`같은 개월 수 아기 100명을 몸무게 순으로 세우면 가벼운 쪽에서 약 ${f0(pc)}번째예요. `+
+         (pc<3?'또래보다 많이 가벼운 편이라 소아과에서 정확히 재 보세요. ':pc>97?'또래보다 많이 무거운 편이라 소아과와 상의해 보세요. ':'')+
+         (gpd!=null?`하루 ${f0(gpd)}g씩 늘고 있어요(이 시기 보통 ${r[0]}~${r[1]}g). `:'')+
+         (old>21?`마지막 측정이 ${old}일 전이라 새로 재면 더 정확해요.`:''),
+       sub:[`${dkey(L.ts)} 측정`],action:old>21?'growth':null});}
+   sig.push(s)}
+
+  // 한 문장 요약
+  const nm=babyName(),ok=sig.filter(s=>s.status==='good'||s.status==='fine'),wt=sig.filter(s=>s.status==='watch'),cs=sig.filter(s=>s.status==='consult');
+  const parts=[];
+  if(ok.length)parts.push(`${topic(nm)} ${ok.map(s=>s.verb).join(', ')} 있어요.`);
+  if(wt.length)parts.push(`${topic(wt.map(s=>s.title).join('·'))} 조금 살펴볼 점이 있어요.`);
+  if(cs.length)parts.push(`${topic(cs.map(s=>s.title).join('·'))} 소아과 상담을 권해요.`);
+  const summary=parts.length?parts.join(' '):'기록을 가져오면 이번 주 리포트를 만들어 드려요.';
+  const R={a,g,w,p,weeks,sig,summary};
+  R.hl=highlights(w,p);R.todo=todos(R);
+  return R;
+}
+
+function highlights(w,p){
+  if(p.used.length<3||w.used.length<3)return[];
+  const c=[],add=(score,up,text)=>c.push({score,up,text});
+  const pair=k=>[p.avg(k),w.avg(k)],dir=(b,a,u='늘었어요',d='줄었어요')=>b>a?u:d;
+  let a,b;
+  [a,b]=pair('feeds');if(a&&b&&Math.abs(b-a)>=.8)add(Math.abs(b-a)/a,b>a,`수유 횟수가 하루 ${f1(a)}회 → ${f1(b)}회로 ${dir(b,a)}.`);
+  a=perFeed(p);b=perFeed(w);if(a&&b&&Math.abs(b-a)>=10)add(Math.abs(b-a)/a*1.3,b>a,`분유를 한 번에 ${f0(a)}ml → ${f0(b)}ml 먹어요. 1회량이 ${dir(b,a)}.`);
+  [a,b]=pair('ml');if(a&&b&&Math.abs(b-a)/a>=.12)add(Math.abs(b-a)/a,b>a,`하루 분유량이 ${f0(a)}ml → ${f0(b)}ml로 ${dir(b,a)}.`);
+  [a,b]=pair('breastMin');if(a&&b&&Math.abs(b-a)/a>=.15)add(Math.abs(b-a)/a,b>a,`하루 직수 시간이 ${f0(a)}분 → ${f0(b)}분으로 ${dir(b,a)}.`);
+  [a,b]=pair('sleep');if(a&&b&&Math.abs(b-a)>=.7)add(Math.abs(b-a)/a*1.5,b>a,`하루 잠이 ${f1(a)}시간 → ${f1(b)}시간으로 ${dir(b,a)}.`);
+  [a,b]=pair('longest');if(a&&b&&Math.abs(b-a)>=.4)add(Math.abs(b-a)/a*1.6,b>a,`한 번에 가장 길게 자는 시간이 ${f1(a)}시간 → ${f1(b)}시간으로 ${dir(b,a,'늘었어요. 밤잠이 길어지는 중이에요','줄었어요')}.`);
+  [a,b]=pair('wet');if(a&&b&&Math.abs(b-a)>=1)add(Math.abs(b-a)/a,b>a,`소변 기저귀가 하루 ${f1(a)}개 → ${f1(b)}개로 ${dir(b,a)}.`);
+  [a,b]=pair('poo');if(a&&b&&Math.abs(b-a)>=1)add(Math.abs(b-a)/a*.8,b>a,`대변이 하루 ${f1(a)}회 → ${f1(b)}회로 ${dir(b,a)}.`);
+  a=bedtime(p);b=bedtime(w);if(a!=null&&b!=null&&Math.abs(b-a)>=20)add(Math.abs(b-a)/120,b>a,`밤잠 시작이 평균 ${hm(a)} → ${hm(b)}로 ${dir(b,a,'늦어졌어요','빨라졌어요')}.`);
+  return c.sort((x,y)=>y.score-x.score).slice(0,4);
+}
+
+function todos(R){
+  const t=[],born=new Date(birthMs()),now=Date.now();
+  const due=VAX.filter(v=>!S.vax[v.id]&&addMonths(born,v.m).getTime()<=now);
+  if(due.length){const ms=[...new Set(due.map(v=>v.m))];
+    t.push({text:`${ms.map(m=>m?m+'개월':'출생 직후').join('·')} 예방접종 체크가 ${due.length}건 남았어요. 이미 맞았다면 가이드 탭에서 체크해 주세요.`,tab:'guide'})}
+  else{const nx=VAX.filter(v=>!S.vax[v.id]).map(v=>({v,d:addMonths(born,v.m).getTime()})).sort((x,y)=>x.d-y.d)[0];
+    if(nx&&nx.d-now<45*DAY)t.push({text:`다음 예방접종은 ${nx.v.m}개월 접종이에요(${dkey(nx.d)}부터).`,tab:'guide'})}
+  for(const c of [{n:1,m:4,e:6},{n:2,m:9,e:12},{n:3,m:18,e:24}]){
+    const s=addMonths(born,c.m).getTime(),e=addMonths(born,c.e).getTime();
+    if(now>=s-30*DAY&&now<e){t.push({text:`영유아 건강검진 ${c.n}차는 ${dkey(s)} ~ ${dkey(e)} 사이에 받으면 돼요.`});break}}
+  const lw=S.records.filter(x=>x.t==='growth'&&x.w).sort((x,y)=>y.ts-x.ts)[0];
+  if(!lw)t.push({text:'몸무게를 재서 입력하면 잘 크고 있는지 확인할 수 있어요.',act:'growth'});
+  else if(now-lw.ts>21*DAY)t.push({text:`마지막 몸무게 기록이 ${Math.floor((now-lw.ts)/DAY)}일 전이에요. 새로 재서 입력해 주세요.`,act:'growth'});
+  if(R.w.avg('breastFeeds')){
+    const dm=S.records.filter(x=>x.t==='med'&&/(^|[\s,])D($|[\s,])|비타민/.test(x.name||''));
+    if(!dm.length)t.push({text:'모유를 먹는 아기는 비타민D를 하루 400IU 보충하도록 권장돼요. 먹이고 있다면 투약으로 기록해 두세요.'});
+    else{const ds=new Set(dm.map(x=>dkey(x.ts))),k=R.w.days.filter(d=>ds.has(dkey(d.ds))).length;
+      if(k<5)t.push({text:`비타민D 기록이 최근 7일 중 ${k}일뿐이에요. 매일 먹이는 게 권장돼요. 빠진 날이 기록만 안 한 건지 확인해 보세요.`})}}
+  const tip=R.g.tips.find(x=>!/접종|검진|비타민/.test(x));if(tip)t.push({text:tip});
+  return t.slice(0,5);
+}
+
+/* 보통 범위 막대: 띠 = 기준 범위, 작은 점 = 하루하루, 큰 점 = 평균 */
+function rangeBar(s){
+  const W=320,Ht=50,L=12,Rr=12,pw=W-L-Rr,[mn,mx]=s.axis,cl=v=>Math.min(mx,Math.max(mn,v)),X=v=>L+(cl(v)-mn)/(mx-mn)*pw,y=24;
+  let g=`<svg class="chart rb" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${s.title}: 보통 범위와 비교한 위치">`;
+  g+=`<rect x="${L}" y="${y}" width="${pw}" height="8" rx="4" fill="var(--row)"/>`;
+  if(s.wide)g+=`<rect x="${X(s.wide[0])}" y="${y}" width="${X(s.wide[1])-X(s.wide[0])}" height="8" fill="var(--band)"/>`;
+  g+=`<rect x="${X(s.band[0])}" y="${y}" width="${X(s.band[1])-X(s.band[0])}" height="8" fill="var(--band2)"/>`;
+  for(const v of s.dots||[])g+=`<circle cx="${X(v)}" cy="${y+4}" r="2.4" fill="var(--ink)" opacity=".3"/>`;
+  const ax=X(s.avg);
+  g+=`<circle cx="${ax}" cy="${y+4}" r="7" fill="var(--st-${s.status})" stroke="var(--card)" stroke-width="2.5"/>`;
+  g+=`<text class="rbv" x="${Math.min(W-30,Math.max(30,ax))}" y="${y-8}" text-anchor="middle">${esc(babyName())} ${s.pct?f0(s.avg)+'백분위':s.value}</text>`;
+  const lab=v=>`<text x="${Math.min(W-8,Math.max(8,X(v)))}" y="${y+22}" text-anchor="middle">${s.pct?v:v}</text>`;
+  g+=lab(s.band[0]);if(s.band[1]<mx)g+=lab(s.band[1]);
+  if(s.wide){if(s.wide[0]>mn)g+=lab(s.wide[0]);if(s.wide[1]<mx)g+=lab(s.wide[1])}
+  return g+'</svg>';
+}
+function sparkline(arr){
+  const v=arr.map((x,i)=>[i,x]).filter(q=>q[1]!=null);if(v.length<2)return'';
+  const W=60,Hh=20,mn=Math.min(...v.map(q=>q[1])),mx=Math.max(...v.map(q=>q[1])),sc=mx-mn||1;
+  const P=v.map(([i,x])=>[(4+i*(W-8)/3).toFixed(1),(Hh-4-(x-mn)/sc*(Hh-8)).toFixed(1)]);
+  return `<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" aria-hidden="true"><polyline points="${P.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${P.at(-1)[0]}" cy="${P.at(-1)[1]}" r="2.6" fill="var(--accent)"/></svg>`;
+}
+/* 하루 리듬: 날짜별 24시간 띠에 잠(막대)·수유(점)·기저귀(눈금) */
+function rhythmChart(n=7){
+  const today=startOfDay(Date.now()),rows=[];for(let i=n-1;i>=0;i--)rows.push(today-i*DAY);
+  const W=340,L=36,Rr=6,T=16,rh=22,gap=6,Ht=T+rows.length*(rh+gap),pw=W-L-Rr,X=h=>L+h/24*pw;
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="최근 ${n}일 하루 리듬">`;
+  for(const h of [0,6,12,18,24])s+=`<text x="${X(h)}" y="10" text-anchor="${h===0?'start':h===24?'end':'middle'}">${h}시</text>`;
+  rows.forEach((ds,i)=>{const y=T+i*(rh+gap),de=ds+DAY;
+    s+=`<rect x="${L}" y="${y}" width="${pw}" height="${rh}" rx="4" fill="var(--row)"/>`;
+    s+=`<rect x="${L}" y="${y}" width="${X(7)-L}" height="${rh}" rx="4" fill="var(--night)"/><rect x="${X(19)}" y="${y}" width="${X(24)-X(19)}" height="${rh}" rx="4" fill="var(--night)"/>`;
+    s+=`<text x="${L-5}" y="${y+rh/2+3.5}" text-anchor="end">${i===rows.length-1?'오늘':mdstr(ds)}</text>`;
+    for(const x of S.records)if(x.t==='sleep'&&x.end>ds&&x.ts<de){const a=(Math.max(x.ts,ds)-ds)/H,b=(Math.min(x.end,de)-ds)/H;
+      s+=`<rect x="${X(a)}" y="${y+4}" width="${Math.max(1.5,X(b)-X(a))}" height="${rh-8}" rx="2" fill="var(--sleep)"/>`}
+    for(const x of S.records){if(x.ts<ds||x.ts>=de)continue;const cx=X((x.ts-ds)/H);
+      if(x.t==='diaper')s+=`<rect x="${cx-1}" y="${y+rh-4}" width="2" height="4" fill="var(--diaper)"/>`;
+      else if(x.t==='feed')s+=`<circle cx="${cx}" cy="${y+rh/2}" r="3.4" fill="${x.sub==='breast'?'var(--breast)':'var(--feed)'}" stroke="var(--card)" stroke-width="1"/>`}
+  });
+  return s+'</svg>';
+}
+
 const SL={ok:'적정',low:'적은 편',high:'많은 편',info:'참고',alert:'상담 권장'};
 
 /* ===================== 차트 ===================== */
@@ -374,7 +494,7 @@ function growthChart(k){
 /* ===================== 화면 ===================== */
 const TABS=[
  ['home','오늘','<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
- ['analysis','분석','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+ ['analysis','리포트','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
  ['growth','성장','<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>'],
  ['guide','가이드','<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>'],
  ['log','기록','<path d="M12 5v14M5 12h14"/>']
@@ -405,8 +525,7 @@ function viewHome(){
   const a=ageInfo(),g=stageFor(a.months),t=dayStats(startOfDay(Date.now())),recs=S.records;
   const last=ty=>recs.filter(x=>x.t===ty&&(ty!=='feed'||x.sub!=='solid')).sort((x,y)=>(y.end||y.ts)-(x.end||x.ts))[0];
   const lf=last('feed'),ld=last('diaper'),ls=last('sleep');
-  const an=analyze(7),n=an.items,okc=n.filter(i=>i.status==='ok').length,att=n.filter(i=>['low','high','alert'].includes(i.status));
-  const due=VAX.filter(v=>!S.vax[v.id]&&addMonths(new Date(birthMs()),v.m).getTime()<=Date.now()+30*DAY).slice(0,4);
+  const R=recs.length?buildReport():null;
   let h='';
   if(!recs.length)h+=`<div class="card"><h2>시작하기</h2><p class="muted">아직 기록이 없어요. 베이비타임 기록을 가져오거나, 직접 기록을 추가하면 분석이 시작돼요.</p>
    <div class="row"><button class="btn" data-act="goimport">기록 가져오기</button><button class="btn sec" data-act="sample">샘플로 체험</button></div></div>`;
@@ -420,38 +539,55 @@ function viewHome(){
    <button data-act="sleeptoggle">${S.sleepStart?'기상(수면 종료)':'수면 시작'}</button>
    <button data-act="quickdiaper" data-sub="pee">소변 기저귀</button>
    <button data-act="quickdiaper" data-sub="poo">대변 기저귀</button></div><div style="height:12px"></div>`;
-  if(n.length){h+=`<div class="card"><h2>최근 7일 종합</h2><p style="margin:0 0 6px">${n.length}개 항목 중 <b>${okc}개</b>가 ${g.label} 기준에 맞아요.</p>`+
-    (att.length?att.map(i=>`<div class="item"><div class="hd"><b>${i.title}</b>${chip(i.status)}</div><p class="small muted">${esc(i.msg)}</p></div>`).join(''):`<p class="muted small" style="margin:0">특별히 신경 쓸 항목이 없어요. 현재 흐름을 유지하세요.</p>`)+
-    `<button class="btn sec" style="margin-top:10px" data-tab="analysis">자세히 보기</button></div>`}
+  if(R)h+=`<div class="card"><h2>이번 주 한눈에</h2><p class="lead" style="font-size:15px">${esc(R.summary)}</p>
+   <div class="tiles">${R.sig.map(s=>`<button class="tile" data-tab="analysis"><span>${s.title}</span><b>${s.value!=null?s.value+'<small>'+s.unit+'</small>':'–'}</b>${schip(s.status)}</button>`).join('')}</div>
+   ${R.todo.length?`<h3>지금 챙길 것</h3>${todoList(R.todo.slice(0,2))}`:''}
+   <button class="btn sec" style="margin-top:10px" data-tab="analysis">주간 리포트 보기</button></div>`;
   h+=`<div class="card"><h2>${g.label} 이렇게 해보세요</h2><ul class="tips">${g.tips.map(x=>`<li>${x}</li>`).join('')}</ul>
    <div class="small muted" style="margin-top:8px">깨어 있는 시간 일반 가이드: ${g.awake}</div></div>`;
-  if(due.length)h+=`<div class="card"><h2>접종 확인</h2>${due.map(v=>{const d=addMonths(new Date(birthMs()),v.m);return `<div class="cb"><input type="checkbox" data-vax="${v.id}" id="hv-${v.id}"><label for="hv-${v.id}" style="margin:0;color:var(--ink);font-size:14px">${v.name} <span class="muted small">${dkey(d.getTime())}부터</span></label></div>`}).join('')}</div>`;
   return h+disclaimer();
 }
 
-function viewAnalysis(){
-  const n=S.range,an=analyze(n),w=an.w;
-  let h=`<div class="seg" style="margin-bottom:12px">${[7,14,30].map(r=>`<button data-range="${r}" class="${n===r?'on':''}">${r}일</button>`).join('')}</div>`;
-  if(!w.used.length)return h+`<div class="card"><p class="muted">분석할 기록이 없어요. 기록 탭에서 가져오기 또는 추가를 해주세요.</p></div>`+disclaimer();
-  h+=`<div class="notice">${w.partial?'어제까지의 기록이 없어 오늘 기록만 사용했어요. ':''}${w.days.length}일 중 ${w.used.length}일 기준${w.excl?` (기록이 저녁 8시 전에 끝난 ${w.excl}일은 미완성으로 보고 제외)`:''} · ${an.g.label} 일반 기준과 비교</div>`;
-  h+=`<div class="card"><h2>항목별 평가</h2>`+an.items.map(i=>`<div class="item"><div class="hd"><b>${i.title}</b><span>${i.val} ${chip(i.status)}</span></div><p class="small">${esc(i.msg)}</p>${i.tips.length?`<ul class="tips small">${i.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>`).join('')+`</div>`;
-  const g=an.g;
-  if(n>=14){
-    const rows=[];
-    for(let i=w.days.length;i>0;i-=7){
-      const seg=w.days.slice(Math.max(0,i-7),i).filter(d=>d.has&&d.last>=d.ds+20*H);
-      if(seg.length>=3){const av=k=>{const a=seg.filter(d=>d[k]>0);return a.length?a.reduce((s,d)=>s+d[k],0)/a.length:null};
-        rows.unshift(`<tr><td>${mdstr(seg[0].ds)}~${mdstr(seg[seg.length-1].ds)}</td><td>${f0(av('ml'))}</td><td>${f1(av('feeds'))}</td><td>${f0(av('breastMin'))}</td><td>${f1(av('sleep'))}</td><td>${f1(av('wet'))}</td></tr>`)}
-    }
-    if(rows.length>1)h+=`<div class="card"><h2>주별 변화</h2><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums"><thead><tr style="color:var(--muted);text-align:left"><th>기간</th><th>분유ml</th><th>수유회</th><th>직수분</th><th>수면h</th><th>소변</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="small muted" style="margin:6px 0 0">하루 평균이에요. 완전히 기록된 날만 계산해요.</p></div>`;
+function sigCard(s){
+  let h=`<div class="card sig"><div class="hd"><h2>${s.title}</h2>${schip(s.status)}</div>`;
+  if(s.value!=null){
+    let d='';
+    if(s.prev!=null&&s.fmt){const r=(s.avg-s.prev)/s.prev;d=Math.abs(r)<.03?`<span class="delta">지난주와 비슷</span>`:`<span class="delta">${s.avg>s.prev?'▲':'▼'} 지난주 ${s.fmt(s.prev)}</span>`}
+    h+=`<div class="big"><b>${s.value}</b><span>${s.unit}</span>${d}</div>${rangeBar(s)}<div class="bandtext">${s.bandText}</div>`;
   }
-  h+=`<div class="card"><h2>일별 수유량 (ml)</h2>${barChart(w.days,'ml',{lo:g.ml[0],hi:g.ml[1],color:'var(--feed)'})}<div class="legend"><span><i style="background:var(--band)"></i>일반 범위</span></div></div>`;
-  h+=`<div class="card"><h2>일별 수유 횟수</h2>${barChart(w.days,'feeds',{lo:g.feeds[0],hi:g.feeds[1],color:'var(--feed)'})}</div>`;
-  h+=`<div class="card"><h2>일별 수면 (시간)</h2>${barChart(w.days,'sleep',{lo:g.sleep[0],hi:g.sleep[1],color:'var(--sleep)',dec:1})}</div>`;
-  const hp=hourPattern(n);if(hp)h+=`<div class="card"><h2>시간대별 수면 패턴</h2>${hourChart(hp)}<p class="small muted" style="margin:6px 0 0">막대가 높을수록 그 시간대에 자고 있던 비율이 높아요. 밤에 길게, 낮에 나뉘어 있으면 낮·밤 구분이 잘 되고 있는 거예요.</p></div>`;
-  h+=`<div class="card"><h2>일별 소변 기저귀</h2>${barChart(w.days,'wet',{lo:g.wet,hi:g.wet+6,color:'var(--diaper)'})}</div>`;
-  const recs=[];for(const i of an.items)if(i.status!=='ok'&&i.status!=='info')recs.push(...i.tips.map(t=>({t,s:i.status})));
-  h+=`<div class="card"><h2>추천 방향</h2>${recs.length?`<ul class="tips">${recs.map(r=>`<li>${esc(r.t)}</li>`).join('')}</ul>`:'<p class="muted" style="margin:0">기록상 큰 조정이 필요한 부분은 없어요.</p>'}<h3>이 시기 포인트</h3><ul class="tips">${g.tips.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  h+=`<p class="line">${esc(s.line)}</p>`;
+  if(s.sub&&s.sub.length)h+=`<div class="subs">${s.sub.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`;
+  if(s.trend&&s.trend.filter(v=>v!=null).length>=2)h+=`<div class="trend"><span>최근 4주</span>${sparkline(s.trend)}<span class="seq">${s.trend.map(v=>v==null?'–':s.fmt(v)).join(' → ')}</span></div>`;
+  if(s.action==='growth')h+=`<button class="btn sec" style="margin-top:10px" data-act="add" data-kind="growth">몸무게 입력</button>`;
+  return h+'</div>';
+}
+function todoList(list){
+  return list.map(t=>`<div class="todo"><span>${esc(t.text)}</span>${t.tab?`<button class="btn ghost mini" data-tab="${t.tab}">가이드</button>`:t.act?`<button class="btn ghost mini" data-act="add" data-kind="${t.act}">입력</button>`:''}</div>`).join('');
+}
+function viewAnalysis(){
+  if(!S.records.length)return `<div class="card"><p class="muted" style="margin:0">아직 기록이 없어요. 기록 탭에서 베이비타임 파일을 가져오면 리포트가 만들어져요.</p></div>`+disclaimer();
+  const R=buildReport(),w=R.w,g=R.g;
+  const range=`${mdstr(w.days[0].ds)} ~ ${mdstr(w.days[6].ds)}`;
+  let h=`<div class="card hero"><div class="eyebrow">최근 7일 리포트 · ${range} · ${g.label} 기준</div><p class="lead">${esc(R.summary)}</p>
+    <div class="pills">${R.sig.map(s=>`<span class="pill">${s.title} ${schip(s.status)}</span>`).join('')}</div>
+    ${w.partial?'<div class="notice">어제까지의 기록이 없어 오늘 기록만으로 계산했어요.</div>':w.used.length<7?`<div class="notice">7일 중 ${w.used.length}일의 기록으로 계산했어요${w.excl?` (저녁 8시 전에 기록이 끊긴 ${w.excl}일 제외)`:''}.</div>`:''}</div>`;
+  h+=`<div class="card"><h2>지난주와 달라진 점</h2>${R.hl.length?`<ul class="hl">${R.hl.map(x=>`<li><span class="arr">${x.up?'▲':'▼'}</span><span>${esc(x.text)}</span></li>`).join('')}</ul>`:`<p class="muted small" style="margin:0">${R.p.used.length>=3?'지난주와 비슷한 패턴이에요.':'지난주 기록이 부족해서 비교하지 못했어요.'}</p>`}</div>`;
+  for(const s of R.sig)h+=sigCard(s);
+  h+=`<div class="card"><h2>하루 리듬</h2>${rhythmChart(7)}
+    <div class="legend"><span><i style="background:var(--sleep)"></i>잠</span><span><i style="background:var(--feed);border-radius:50%"></i>분유</span><span><i style="background:var(--breast);border-radius:50%"></i>모유</span><span><i style="background:var(--diaper)"></i>기저귀</span><span><i style="background:var(--night)"></i>밤(19~7시)</span></div>
+    <p class="small muted" style="margin:6px 0 0">보라색 막대가 잠이에요. 어두운 밤 구간에서 막대가 길게 이어질수록 밤잠이 자리 잡고 있다는 뜻이에요.</p></div>`;
+  h+=`<div class="card"><h2>지금 챙길 것</h2>${todoList(R.todo)}</div>`;
+  // 자세히: 주별 표 + 일별 그래프(14일)
+  const rows=R.weeks.filter(x=>x.used.length>=3).map(x=>{const u=x.used;return `<tr><td>${mdstr(x.days[0].ds)}~${mdstr(x.days[6].ds)}</td><td>${f1(x.avg('feeds'))}</td><td>${f0(x.avg('ml'))}</td><td>${f0(x.avg('breastMin'))}</td><td>${f1(x.avg('sleep'))}</td><td>${f1(x.avg('longest'))}</td><td>${f1(x.avg('wet'))}</td></tr>`});
+  const w14=windowStats(14),hp=hourPattern(14);
+  h+=`<details class="card more"><summary>숫자로 자세히 보기</summary>
+    ${rows.length?`<h3>주별 하루 평균</h3><div class="tbl"><table><thead><tr><th>기간</th><th>수유</th><th>분유ml</th><th>직수분</th><th>잠h</th><th>최장h</th><th>소변</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:''}
+    <h3>일별 수유 횟수 (최근 14일)</h3>${barChart(w14.days,'feeds',{lo:g.feeds[0],hi:g.feeds[1],color:'var(--feed)'})}
+    <h3>일별 분유량 ml</h3>${barChart(w14.days,'ml',{color:'var(--feed)'})}
+    <h3>일별 잠 시간</h3>${barChart(w14.days,'sleep',{lo:g.sleep[0],hi:g.sleep[1],color:'var(--sleep)',dec:1})}
+    <h3>일별 소변 기저귀</h3>${barChart(w14.days,'wet',{lo:g.wet,hi:g.wet+6,color:'var(--diaper)'})}
+    ${hp?`<h3>시간대별 잠든 비율</h3>${hourChart(hp)}`:''}
+    <p class="small muted">완전히 기록된 날(저녁 8시 이후까지 기록이 있는 날)만 평균에 넣어요. 연한 띠는 이 시기 보통 범위예요.</p></details>`;
   return h+disclaimer();
 }
 
