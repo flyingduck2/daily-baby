@@ -317,6 +317,15 @@ function analyze(n){
   if(lastPoo){const dd=Math.floor((startOfDay(Date.now())-startOfDay(lastPoo.ts))/DAY);
     if(dd>=3)items.push({k:'poo',title:'대변 간격',val:dd+'일',status:(a.totalDays<42||(ml!=null&&!breastDominant))?'low':'info',
       msg:`마지막 대변이 ${dd}일 전이에요. 생후 6주 이후 모유수유아는 며칠 건너뛰기도 하지만, 분유 수유아나 단단한 변·보챔이 있으면 소아과와 상의하세요.`,tips:['대변이 단단하거나 힘들어 하면 알려 주세요(변비 여부 확인).']});}
+  // 복용(투약) 기록
+  const meds=S.records.filter(x=>x.t==='med');
+  if(meds.length){
+    const dset=new Set(meds.map(x=>dkey(x.ts)));let k=0;for(const d of w.days)if(dset.has(dkey(d.ds)))k++;
+    const names=[...new Set(meds.map(x=>x.name).filter(x=>x&&x!=='투약'))].join(', ')||'투약';
+    items.push({k:'med',title:`복용 기록 (${names})`,val:`${k}/${w.days.length}일`,status:'info',
+      msg:`최근 ${w.days.length}일 중 ${k}일에 복용 기록이 있어요. 매일 먹이는데 기록만 빠진 날이 있을 수도 있어요.`,
+      tips:['모유수유 중인 아기는 비타민D를 하루 400IU 보충하도록 권장됩니다(제품 용량은 확인하세요).']});
+  }
   return{a,g,items,w,partial:w.partial};
 }
 const SL={ok:'적정',low:'적은 편',high:'많은 편',info:'참고',alert:'상담 권장'};
@@ -427,6 +436,15 @@ function viewAnalysis(){
   h+=`<div class="notice">${w.partial?'어제까지의 기록이 없어 오늘 기록만 사용했어요. ':''}${w.days.length}일 중 ${w.used.length}일 기준${w.excl?` (기록이 저녁 8시 전에 끝난 ${w.excl}일은 미완성으로 보고 제외)`:''} · ${an.g.label} 일반 기준과 비교</div>`;
   h+=`<div class="card"><h2>항목별 평가</h2>`+an.items.map(i=>`<div class="item"><div class="hd"><b>${i.title}</b><span>${i.val} ${chip(i.status)}</span></div><p class="small">${esc(i.msg)}</p>${i.tips.length?`<ul class="tips small">${i.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>`).join('')+`</div>`;
   const g=an.g;
+  if(n>=14){
+    const rows=[];
+    for(let i=w.days.length;i>0;i-=7){
+      const seg=w.days.slice(Math.max(0,i-7),i).filter(d=>d.has&&d.last>=d.ds+20*H);
+      if(seg.length>=3){const av=k=>{const a=seg.filter(d=>d[k]>0);return a.length?a.reduce((s,d)=>s+d[k],0)/a.length:null};
+        rows.unshift(`<tr><td>${mdstr(seg[0].ds)}~${mdstr(seg[seg.length-1].ds)}</td><td>${f0(av('ml'))}</td><td>${f1(av('feeds'))}</td><td>${f0(av('breastMin'))}</td><td>${f1(av('sleep'))}</td><td>${f1(av('wet'))}</td></tr>`)}
+    }
+    if(rows.length>1)h+=`<div class="card"><h2>주별 변화</h2><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums"><thead><tr style="color:var(--muted);text-align:left"><th>기간</th><th>분유ml</th><th>수유회</th><th>직수분</th><th>수면h</th><th>소변</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="small muted" style="margin:6px 0 0">하루 평균이에요. 완전히 기록된 날만 계산해요.</p></div>`;
+  }
   h+=`<div class="card"><h2>일별 수유량 (ml)</h2>${barChart(w.days,'ml',{lo:g.ml[0],hi:g.ml[1],color:'var(--feed)'})}<div class="legend"><span><i style="background:var(--band)"></i>일반 범위</span></div></div>`;
   h+=`<div class="card"><h2>일별 수유 횟수</h2>${barChart(w.days,'feeds',{lo:g.feeds[0],hi:g.feeds[1],color:'var(--feed)'})}</div>`;
   h+=`<div class="card"><h2>일별 수면 (시간)</h2>${barChart(w.days,'sleep',{lo:g.sleep[0],hi:g.sleep[1],color:'var(--sleep)',dec:1})}</div>`;
@@ -481,8 +499,8 @@ function viewLog(){
   const p=S.profile;
   let h=`<div class="card"><h2>기록 추가</h2><div class="quick"><button data-act="add" data-kind="feed">수유</button><button data-act="add" data-kind="sleep">수면</button><button data-act="add" data-kind="diaper">기저귀</button><button data-act="add" data-kind="growth">성장 측정</button></div></div>`;
   h+=`<div class="card"><h2>베이비타임 기록 가져오기</h2>
-   <p class="small muted" style="margin-top:0">베이비타임에서 내보낸 CSV 파일을 고르거나, 기록 텍스트를 복사해 붙여넣으세요. 날짜·시간·종류(분유/수면/기저귀…)·용량(ml)을 자동으로 읽어요.</p>
-   <input type="file" id="impFile" accept=".csv,.txt,text/csv,text/plain">
+   <p class="small muted" style="margin-top:0">베이비타임의 데이터 내보내기로 받은 <b>.zip 또는 .txt 파일을 그대로</b> 선택하세요(여러 개 선택 가능, 겹치는 기록은 자동으로 한 번만 들어가요). 한 줄씩 적힌 텍스트를 붙여넣어도 읽어요.</p>
+   <input type="file" id="impFile" multiple accept=".zip,.txt,.csv,application/zip,text/plain,text/csv">
    <label for="impText">또는 텍스트 붙여넣기</label><textarea id="impText" placeholder="예) 2026-12-01 14:30 분유 120ml&#10;2026-12-01 15:00~16:20 수면&#10;2026-12-01 16:30 기저귀 소변"></textarea>
    <div class="row" style="margin-top:8px"><button class="btn" data-act="parse">읽어보기</button></div><div id="impResult"></div></div>`;
   const rs=S.records.slice().sort((a,b)=>b.ts-a.ts).slice(0,25);
@@ -502,6 +520,7 @@ function recLine(x){
   if(x.t==='feed')t=`수유 · ${lab[x.sub]||x.sub}${x.ml?' '+x.ml+'ml':''}${x.min?' '+x.min+'분':''}`;
   else if(x.t==='sleep')t=`수면 · ${tstr(x.ts)}~${tstr(x.end)} (${f1((x.end-x.ts)/H)}h)`;
   else if(x.t==='diaper')t='기저귀 · '+({pee:'소변',poo:'대변',both:'소변+대변'}[x.sub]);
+  else if(x.t==='med')t='투약 · '+(x.name||'');
   else t=`성장 · ${x.w?x.w+'kg ':''}${x.h?x.h+'cm ':''}${x.hc?x.hc+'cm':''}`;
   return `<div class="rec"><span>${mdstr(x.ts)} ${tstr(x.ts)} · ${esc(t)}</span><button class="btn ghost" style="padding:2px 8px;font-size:12px" data-act="del" data-id="${x.id}">삭제</button></div>`;
 }
@@ -602,14 +621,54 @@ function parseText(text){
   }
   return{out,stat};
 }
+/* 베이비타임 "데이터 내보내기" 파일(.txt, 블록 형식) 전용 파서 */
+function parseExport(text){
+  const out=[],stat={feed:0,sleep:0,diaper:0,growth:0,med:0,skipped:0},seen=new Set();
+  const DT=/(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)/g;
+  for(const blk of text.split(/^=+\s*$/m)){
+    const b=blk.trim();if(!b)continue;
+    const lines=b.split(/\r?\n/);
+    const times=[...lines[0].matchAll(DT)].map(m=>{let h=+m[4];const pm=m[6]==='PM';if(pm&&h<12)h+=12;if(!pm&&h===12)h=0;return new Date(+m[1],+m[2]-1,+m[3],h,+m[5]).getTime()});
+    if(!times.length)continue;
+    const f={};for(const l of lines.slice(1)){const i=l.indexOf(':');if(i>0)f[l.slice(0,i).trim()]=l.slice(i+1).trim()}
+    const kind=f['기록 종류']||'',num=k=>{const m=(f[k]||'').match(/(\d+(?:\.\d+)?)/);return m?+m[1]:null};
+    const ts=times[0];let rec=null;
+    if(/^모유/.test(kind))rec={t:'feed',sub:'breast',ts,min:num('소요시간')||((num('모유 왼쪽 시간')||0)+(num('모유 오른쪽 시간')||0))||undefined};
+    else if(kind==='분유')rec={t:'feed',sub:'formula',ts,ml:num('분유 총 양(ml)')||undefined};
+    else if(kind==='이유식')rec={t:'feed',sub:'solid',ts};
+    else if(kind==='낮잠'||kind==='밤잠'){let e=times[1];if(!e){const d=num('소요시간');if(d)e=ts+d*6e4}
+      if(!e||e<=ts){stat.skipped++;continue}rec={t:'sleep',ts,end:e,nk:kind==='밤잠'?'n':'d'}}
+    else if(kind==='기저귀'){const s=f['배변 형태']||'';rec={t:'diaper',ts,sub:/둘/.test(s)?'both':/대변/.test(s)?'poo':'pee'}}
+    else if(kind==='투약')rec={t:'med',ts,name:f['약 종류']||'투약'};
+    else{stat.skipped++;continue}
+    const key=[rec.t,rec.ts,rec.end||'',rec.sub||'',rec.ml||'',rec.name||''].join('|');
+    if(seen.has(key))continue;seen.add(key);rec.id=uid();out.push(rec);stat[rec.t]++;
+  }
+  return{out,stat};
+}
+function loadJSZip(){return window.JSZip?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='lib/jszip.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function importFiles(files){
+  const box=$('#impResult');box.innerHTML='<p class="small muted">파일 읽는 중…</p>';let all='';
+  try{
+    for(const f of files){
+      if(/\.zip$/i.test(f.name)||f.type==='application/zip'||f.type==='application/x-zip-compressed'){
+        await loadJSZip();const z=await JSZip.loadAsync(f);
+        const names=Object.keys(z.files).filter(n=>/\.txt$/i.test(n)&&!z.files[n].dir);
+        const asc=names.filter(n=>/_asc\.txt$/i.test(n)),use=asc.length?asc:names.slice(0,1);
+        for(const n of use)all+='\n'+await z.files[n].async('string');
+      }else all+='\n'+await f.text();
+    }
+  }catch(e){box.innerHTML='<p class="small" style="color:var(--bad)">파일을 읽지 못했어요. 압축을 풀어서 txt 파일을 직접 선택해 보세요.</p>';return}
+  $('#impText').value=all.replace(/^﻿/,'').trim();runParse();
+}
 let pending=null;
 function runParse(){
   const t=$('#impText').value;if(!t.trim()){$('#impResult').innerHTML='<p class="small muted">텍스트를 붙여넣거나 파일을 선택해 주세요.</p>';return}
-  const {out,stat}=parseText(t);
+  const {out,stat}=/기록 종류\s*:/.test(t)?parseExport(t):parseText(t);
   const exist=new Set(S.records.map(x=>[x.t,x.ts,x.end||'',x.sub||'',x.ml||'',x.w||'',x.h||''].join('|')));
   const fresh=out.filter(r=>!exist.has([r.t,r.ts,r.end||'',r.sub||'',r.ml||'',r.w||'',r.h||''].join('|')));
   pending=fresh;
-  $('#impResult').innerHTML=`<div class="card" style="margin-top:10px;background:var(--bg)"><b>읽은 결과</b><div class="small">수유 ${stat.feed} · 수면 ${stat.sleep} · 기저귀 ${stat.diaper} · 성장 ${stat.growth}<br>새로 추가될 기록 ${fresh.length}건 (중복 ${out.length-fresh.length}건 제외) · 읽지 못한 줄 ${stat.skipped}줄</div>
+  $('#impResult').innerHTML=`<div class="card" style="margin-top:10px;background:var(--bg)"><b>읽은 결과</b><div class="small">수유 ${stat.feed} · 수면 ${stat.sleep} · 기저귀 ${stat.diaper} · 성장 ${stat.growth}${stat.med?` · 투약 ${stat.med}`:''}<br>새로 추가될 기록 ${fresh.length}건 (중복 ${out.length-fresh.length}건 제외) · 읽지 못한 줄 ${stat.skipped}줄</div>
    ${fresh.length?`<button class="btn" style="margin-top:8px" data-act="applyimport">${fresh.length}건 추가하기</button>`:''}
    ${out.length===0?'<p class="small muted">인식된 기록이 없어요. 한 줄에 날짜·시간·종류가 함께 있는 형식인지 확인해 주세요.</p>':''}</div>`;
 }
@@ -674,7 +733,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.vax){S.vax[t.dataset.vax]=t.checked;save();return}
   if(t.dataset.ms){S.ms[t.dataset.ms]=t.checked;save();return}
-  if(t.id==='impFile'&&t.files[0]){const r=new FileReader();r.onload=()=>{$('#impText').value=String(r.result).replace(/^﻿/,'');runParse()};r.readAsText(t.files[0])}
+  if(t.id==='impFile'&&t.files.length){importFiles([...t.files])}
   if(t.id==='jsonFile'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j.records)throw 0;S=Object.assign(defaults(),j);save();render()}catch(_){alert('백업 파일을 읽을 수 없어요.')}};r.readAsText(t.files[0])}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
