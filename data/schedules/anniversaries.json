@@ -1,0 +1,17 @@
+{
+  "_설명": "기념일. day 는 '태어난 날을 1일로 센' 일수입니다(설정에서 0일 기준으로 바꿀 수 있음). repeat 는 매달 같은 날짜의 월령 생일을 만듭니다.",
+  "category": "anniv",
+  "base": "birth",
+  "title": "기념일",
+  "version": "태어난 날을 1일로 세는 국내 관례",
+  "sources": [],
+  "items": [
+    { "id": "d50", "title": "50일", "start": { "day": 50 } },
+    { "id": "d100", "title": "100일", "start": { "day": 100 } },
+    { "id": "d200", "title": "200일", "start": { "day": 200 } },
+    { "id": "d300", "title": "300일", "start": { "day": 300 } },
+    { "id": "b1", "title": "첫돌", "start": { "y": 1 } },
+    { "id": "b2", "title": "두 돌", "start": { "y": 2 } },
+    { "id": "mb", "title": "{n}개월 월령 생일", "repeat": { "unit": "m", "from": 1, "to": 24, "skip": [12, 24] }, "note": "매달 같은 날짜에 한 달 더 자란 것을 기념해요." }
+  ]
+}

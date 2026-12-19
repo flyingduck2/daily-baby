@@ -1,0 +1,45 @@
+{
+  "_설명": "예방접종 기준 일정. 지침이 바뀌면 이 파일만 고치면 됩니다. start/end 는 출생일(base) 기준: m=개월, y=년, days=일(0이 출생일), date=고정 날짜. 자세한 규칙은 README.md 참고.",
+  "category": "vax",
+  "base": "birth",
+  "title": "예방접종",
+  "version": "2026 국가예방접종 지침(질병관리청)",
+  "sources": [
+    { "t": "질병관리청 예방접종도우미 (실제 접종 기록 확인)", "u": "https://nip.kdca.go.kr" },
+    { "t": "베이비뉴스, 질병관리청 2026 국가예방접종 일정 정리" }
+  ],
+  "items": [
+    { "id": "bcg", "title": "BCG(결핵, 피내용)", "start": { "days": 0 }, "end": { "days": 28 }, "note": "생후 4주 이내에 접종합니다." },
+    { "id": "hepb1", "title": "B형간염 1차", "start": { "days": 0 }, "note": "출생 직후 접종합니다." },
+    { "id": "hepb2", "title": "B형간염 2차", "start": { "m": 1 }, "when": { "vaxType": ["sep"] }, "note": "생후 1개월. 6가 혼합백신을 쓰면 이 접종은 없습니다." },
+
+    { "id": "hex1", "title": "6가 혼합 1차 (DTaP·IPV·Hib·B형간염)", "start": { "m": 2 }, "when": { "vaxType": ["hex6"] }, "note": "6가 혼합백신에는 B형간염이 들어 있어 1개월 B형간염 2차를 따로 맞지 않습니다." },
+    { "id": "sep1", "title": "DTaP·IPV·Hib 1차 (4·5가)", "start": { "m": 2 }, "when": { "vaxType": ["sep"] }, "note": "4·5가 혼합백신을 쓰는 경우의 일정입니다. B형간염은 따로 접종합니다." },
+    { "id": "pcv1", "title": "폐렴구균 1차", "start": { "m": 2 } },
+    { "id": "rota1", "title": "로타바이러스 1차", "start": { "m": 2 }, "end": { "days": 104 }, "note": "생후 15주 전(14주 6일까지)에 시작해야 합니다. 백신 종류(RV1 2회 / RV5 3회)는 예방접종도우미 기록으로 확인해 설정에 넣어 주세요." },
+
+    { "id": "hex2", "title": "6가 혼합 2차 (DTaP·IPV·Hib·B형간염)", "start": { "m": 4 }, "when": { "vaxType": ["hex6"] } },
+    { "id": "sep2", "title": "DTaP·IPV·Hib 2차 (4·5가)", "start": { "m": 4 }, "when": { "vaxType": ["sep"] } },
+    { "id": "pcv2", "title": "폐렴구균 2차", "start": { "m": 4 } },
+    { "id": "rota2", "title": "로타바이러스 2차", "start": { "m": 4 } },
+
+    { "id": "hex3", "title": "6가 혼합 3차 (DTaP·IPV·Hib·B형간염)", "start": { "m": 6 }, "when": { "vaxType": ["hex6"] }, "note": "폴리오 3차는 6~18개월 사이에 접종할 수 있습니다." },
+    { "id": "sep3", "title": "DTaP·Hib 3차 (4·5가)", "start": { "m": 6 }, "when": { "vaxType": ["sep"] }, "note": "폴리오 3차는 6~18개월 사이에 접종할 수 있습니다." },
+    { "id": "hepb3", "title": "B형간염 3차", "start": { "m": 6 }, "end": { "m": 18 }, "when": { "vaxType": ["sep"] }, "note": "6~18개월 사이에 접종합니다." },
+    { "id": "pcv3", "title": "폐렴구균 3차", "start": { "m": 6 } },
+    { "id": "rota3", "title": "로타바이러스 3차", "start": { "m": 6 }, "when": { "rota": ["RV5", "unknown"] }, "note": "RV5(3회) 백신일 때만 접종합니다. RV1(2회)이면 이 일정은 없습니다." },
+    { "id": "rota-deadline", "title": "로타 접종 마감일", "start": { "m": 8 }, "marker": true, "hideIfAllDone": ["rota1", "rota2", "rota3"], "note": "로타바이러스 백신의 마지막 접종은 생후 8개월 0일까지 마쳐야 합니다. 시기를 놓친 차수가 있으면 마감 전에 소아과와 상의하세요." },
+    { "id": "flu", "title": "인플루엔자 (2026~27절기)", "start": { "m": 6 }, "end": { "date": "2027-04-30" }, "note": "생후 6개월부터 매년 접종합니다. 9세 미만이 처음 맞는 해에는 4주 간격으로 2회 접종합니다." },
+
+    { "id": "mmr1", "title": "MMR 1차 (홍역·볼거리·풍진)", "start": { "m": 12 }, "end": { "m": 15 }, "note": "12~15개월에 접종합니다." },
+    { "id": "var1", "title": "수두", "start": { "m": 12 }, "end": { "m": 15 }, "note": "12~15개월에 접종합니다." },
+    { "id": "hib4", "title": "Hib 4차", "start": { "m": 12 }, "end": { "m": 15 }, "note": "12~15개월에 접종합니다." },
+    { "id": "pcv4", "title": "폐렴구균 4차", "start": { "m": 12 }, "end": { "m": 15 }, "note": "12~15개월에 접종합니다." },
+    { "id": "je1", "title": "일본뇌염 1차 (사백신)", "start": { "m": 12 }, "end": { "m": 23 }, "note": "12~23개월에 시작합니다." },
+    { "id": "hepa1", "title": "A형간염 1차", "start": { "m": 12 }, "end": { "m": 35 }, "note": "12~35개월에 1차를 접종하고, 6개월 뒤 2차를 접종합니다." },
+    { "id": "dtap4", "title": "DTaP 4차", "start": { "m": 15 }, "end": { "m": 18 }, "note": "15~18개월에 접종합니다." },
+
+    { "id": "age4-6", "title": "DTaP 5차·폴리오 4차·MMR 2차·일본뇌염 추가", "start": { "y": 4 }, "end": { "y": 6 }, "note": "만 4~6세에 접종합니다." },
+    { "id": "age11-12", "title": "Tdap(또는 Td)·HPV·일본뇌염 마지막 추가", "start": { "y": 11 }, "end": { "y": 12 }, "note": "만 11~12세에 접종합니다. 일본뇌염은 불활성화(사백신) 기준이며, HPV 대상은 접종 시점의 국가예방접종 지침으로 확인하세요." }
+  ]
+}

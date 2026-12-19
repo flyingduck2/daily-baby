@@ -1,5 +1,8 @@
-const V = 'seungwoo-v2';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const V = 'seungwoo-v3';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
+  './calendar.js', './calendar.css',
+  './data/schedules/vaccines.json', './data/schedules/checkups.json', './data/schedules/anniversaries.json',
+  './data/schedules/weaning.json', './data/schedules/wonderweeks.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
