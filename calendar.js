@@ -114,7 +114,7 @@ function templates() {
             id: f.category + ':' + x.id, cat: f.category, title: x.title, tpl: true, check: !!CHECKABLE[f.category] && !x.marker,
             start: fmt(s), end: e && fmt(e) !== fmt(s) ? fmt(e) : null,
             note: [x.note, f.itemNote].filter(Boolean).join(' '), details: x.details || [],
-            ver: f.version, src: f.sources || [], fileTitle: f.title, hide: x.hideIfAllDone || null
+            ver: f.version, src: f.sources || [], fileTitle: f.title, hide: x.hideIfAllDone || null, endEst: !!x.endEstimated
           };
           ev.orig = { start: ev.start, end: ev.end };
           const o = c.ov[ev.id];                                  // 사용자가 수정한 기간
@@ -188,7 +188,7 @@ const repLabel = { weekly: '매주 반복', monthly: '매월 반복', yearly: '�
 
 function row(it) {
   const ev = it.ev, st = stat(ev), done = st === 'done';
-  const sub = [it.e > it.s ? `${md(it.s)} ~ ${md(it.e)}` : '', repLabel[ev.repeat] || '', ev.note || ''].filter(Boolean).join(' · ');
+  const sub = [it.e > it.s ? `${md(it.s)} ~ ${md(it.e)}${ev.endEst && !ev.ovr ? '(종료일 예상)' : ''}` : '', repLabel[ev.repeat] || '', ev.note || ''].filter(Boolean).join(' · ');
   const box = ev.check
     ? `<input type="checkbox" data-cal-tick="${esc(ev.id)}" ${done ? 'checked' : ''} aria-label="${esc(ev.title)} 완료 표시">`
     : '<span class="sp"></span>';
@@ -292,7 +292,7 @@ function settingsCard() {
 function sourcesCard() {
   if (!DATA) return '';
   return `<details class="card more cal-src" id="calSrc" ${SRCOPEN ? 'open' : ''}><summary>일정 기준과 출처</summary>
-    ${DATA.map(f => `<div style="margin-top:10px"><b>${esc(f.title)}</b><div class="muted small">${esc(f.version)}</div>${(f.sources || []).length ? `<ul class="tips small">${f.sources.map(s => `<li>${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>` : esc(s.t)}</li>`).join('')}</ul>` : ''}</div>`).join('')}
+    ${DATA.map(f => `<div style="margin-top:10px"><b>${esc(f.title)}</b><div class="muted small">${esc(f.version)}</div>${f.status ? `<div class="small" style="margin-top:2px">확인 상태: ${esc(f.status)}</div>` : ''}${(f.sources || []).length ? `<ul class="tips small">${f.sources.map(s => `<li>${s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>` : esc(s.t)}</li>`).join('')}</ul>` : ''}</div>`).join('')}
     <p class="small muted">기준 일정은 data/schedules/*.json 파일로 따로 관리돼서, 지침이 바뀌면 파일만 고치면 됩니다. 실제 접종 기록의 기준은 질병관리청 예방접종도우미입니다.</p></details>`;
 }
 
@@ -326,7 +326,7 @@ function sheetTpl(ev) {
   const it = { ev, s: ev.start, e: ev.end || ev.start };
   const range = ev.end ? `${ev.start} ~ ${ev.end}` : ev.start;
   let h = `<div class="cal-detail cat-${ev.cat}"><div class="row" style="justify-content:space-between"><span class="cal-tag">${svg(ev.cat)}${CATS[ev.cat].n}</span>${badge(it)}</div>
-    <h2 style="margin:10px 0 2px">${esc(ev.title)}</h2><div class="muted small">${range}${ev.ovr ? ' (기간 수정됨)' : ''}${ev.end ? ` · ${diff(ev.start, ev.end) + 1}일간` : ''}</div>`;
+    <h2 style="margin:10px 0 2px">${esc(ev.title)}</h2><div class="muted small">${range}${ev.ovr ? ' (기간 수정됨)' : ev.endEst ? ' (종료일은 예상값)' : ''}${ev.end ? ` · ${diff(ev.start, ev.end) + 1}일간` : ''}</div>`;
   if (ev.note) h += `<p style="margin:10px 0 0">${esc(ev.note)}</p>`;
   if (ev.details.length) h += `<ul>${ev.details.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   if (ev.check) {
@@ -340,7 +340,7 @@ function sheetTpl(ev) {
       <div class="row" style="margin-top:14px"><button class="btn" data-cal="save-tpl" data-id="${esc(ev.id)}">저장</button><button class="btn ghost" data-cal="skip-tpl" data-id="${esc(ev.id)}">${st === 'skip' ? '건너뜀 취소' : '건너뜀으로 표시'}</button><button class="btn ghost" data-act="closesheet2">닫기</button></div>`;
   } else h += `<div class="row" style="margin-top:14px"><button class="btn ghost" data-act="closesheet2">닫기</button></div>`;
   const src = (ev.src || []).filter(s => s.u);
-  h += `<p class="small muted cal-src" style="margin:14px 0 0">기준: ${esc(ev.fileTitle)} · ${esc(ev.ver)}${src.length ? ' · ' + src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t.replace(/ \(.*$/, ''))}</a>`).join(' · ') : ''}</p></div>`;
+  h += `<p class="small muted cal-src" style="margin:14px 0 0">기준: ${esc(ev.fileTitle)} · ${esc(ev.ver)}${src.length ? ' · ' + src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t.replace(/ [—(].*$/, ''))}</a>`).join(' · ') : ''}</p></div>`;
   return h;
 }
 

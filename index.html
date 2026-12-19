@@ -166,11 +166,11 @@ const STAGES=[
  {m:3,label:'3개월',feeds:[5,7],ml:[700,1000],per:'120~210ml',sleep:[12,17],awake:'75~120분',wet:6,
   tips:['목 가누기가 안정되는 시기예요. 엎드려서 팔로 상체를 들어 올리는지 봐주세요.','밤 수면이 조금씩 길어지는 경우가 많지만 개인차가 큽니다.','생후 3개월 미만의 38.0℃ 이상 열은 응급입니다(지금 시기가 지나면 소아과 상담 기준이 달라져요).','이유식·물·주스는 아직 시작하지 않습니다.']},
  {m:4,label:'4~5개월',feeds:[4,6],ml:[700,960],per:'150~240ml',sleep:[12,16],awake:'1.5~2.5시간',wet:6,
-  tips:['영유아 건강검진 1차(4~6개월)를 받으세요.','뒤집기 연습, 손에 장난감 쥐여주기를 해보세요.','이유식은 만 6개월경 시작이 권장되며, 4개월 이전에는 시작하지 않습니다.','잠잘 때 수면 루틴(목욕→수유→자장가)을 만들어 보세요.']},
+  tips:['영유아 건강검진 2차(생후 4~6개월)를 받으세요.','뒤집기 연습, 손에 장난감 쥐여주기를 해보세요.','이유식은 만 6개월경 시작이 권장되며, 4개월 이전에는 시작하지 않습니다.','잠잘 때 수면 루틴(목욕→수유→자장가)을 만들어 보세요.']},
  {m:6,label:'6~8개월',feeds:[3,5],ml:[500,900],per:'180~240ml',sleep:[12,16],awake:'2~3시간',wet:5,solids:[1,3],
   tips:['이유식을 시작하고 하루 1~3회로 늘려가며, 새 재료는 3~5일 간격으로 한 가지씩 시도하세요.','철분이 풍부한 식품(소고기 등)을 일찍 포함하세요.','6개월 이후 인플루엔자 접종을 시작할 수 있어요(첫 해 2회).','앉기 연습, 손으로 집기, 컵 사용 소개.']},
  {m:9,label:'9~11개월',feeds:[3,4],ml:[500,800],per:'180~240ml',sleep:[12,16],awake:'2.5~4시간',wet:5,solids:[2,3],
-  tips:['이유식 3회 + 필요 시 간식, 손으로 집어 먹기(핑거푸드)를 허용하세요.','영유아 건강검진 2차(9~12개월) 시기예요.','낯가림·분리불안이 생길 수 있어요. 자연스러운 발달입니다.','집 안 안전점검(콘센트, 모서리, 작은 물건).']},
+  tips:['이유식 3회 + 필요 시 간식, 손으로 집어 먹기(핑거푸드)를 허용하세요.','영유아 건강검진 3차(생후 9~12개월) 시기예요. 이 차수부터 발달평가(K-DST)가 함께 진행돼요.','낯가림·분리불안이 생길 수 있어요. 자연스러운 발달입니다.','집 안 안전점검(콘센트, 모서리, 작은 물건).']},
  {m:12,label:'12개월 이후',feeds:[2,4],ml:[350,600],per:'-',sleep:[11,14],awake:'3~4시간',wet:4,solids:[3,5],
   tips:['MMR·수두·일본뇌염·A형간염 등 12개월 접종을 확인하세요.','생우유는 12개월 이후부터, 하루 500ml 안팎이 일반적입니다.','젖병을 줄이고 컵 사용을 늘려가세요.']}
 ];
@@ -394,9 +394,10 @@ function todos(R){
     t.push({text:`${ms.map(m=>m?m+'개월':'출생 직후').join('·')} 예방접종 체크가 ${due.length}건 남았어요. 이미 맞았다면 가이드 탭에서 체크해 주세요.`,tab:'guide'})}
   else{const nx=VAX.filter(v=>!S.vax[v.id]).map(v=>({v,d:addMonths(born,v.m).getTime()})).sort((x,y)=>x.d-y.d)[0];
     if(nx&&nx.d-now<45*DAY)t.push({text:`다음 예방접종은 ${nx.v.m}개월 접종이에요(${dkey(nx.d)}부터).`,tab:'guide'})}
-  for(const c of [{n:1,m:4,e:6},{n:2,m:9,e:12},{n:3,m:18,e:24}]){
-    const s=addMonths(born,c.m).getTime(),e=addMonths(born,c.e).getTime();
-    if(now>=s-30*DAY&&now<e){t.push({text:`영유아 건강검진 ${c.n}차는 ${dkey(s)} ~ ${dkey(e)} 사이에 받으면 돼요.`});break}}
+  /* 건강검진 실시기준 [별표 3]: 1차 생후 14~35일, 2차 4~6개월, 3차 9~12개월, 4차 18~24개월, 5차 30~36개월, 6차 42~48개월, 7차 54~60개월, 8차 66~71개월. 월 단위 종료일은 '다음 달 전날'로 잡은 예상값 */
+  for(const c of [{n:1,d:[14,35]},{n:2,m:[4,6]},{n:3,m:[9,12]},{n:4,m:[18,24]},{n:5,m:[30,36]},{n:6,m:[42,48]},{n:7,m:[54,60]},{n:8,m:[66,71]}]){
+    const s=c.d?birthMs()+c.d[0]*DAY:addMonths(born,c.m[0]).getTime(),e=c.d?birthMs()+c.d[1]*DAY:addMonths(born,c.m[1]+1).getTime()-DAY;
+    if(now>=s-30*DAY&&now<=e+DAY-1){t.push({text:`영유아 건강검진 ${c.n}차는 ${dkey(s)} ~ ${dkey(e)}${c.d?'':'(종료일 예상)'} 사이에 받으면 돼요. 정확한 종료일은 건강보험공단 영유아 검진일자 조회로 확인하세요.`});break}}
   const lw=S.records.filter(x=>x.t==='growth'&&x.w).sort((x,y)=>y.ts-x.ts)[0];
   if(!lw)t.push({text:'몸무게를 재서 입력하면 잘 크고 있는지 확인할 수 있어요.',act:'growth'});
   else if(now-lw.ts>21*DAY)t.push({text:`마지막 몸무게 기록이 ${Math.floor((now-lw.ts)/DAY)}일 전이에요. 새로 재서 입력해 주세요.`,act:'growth'});
@@ -627,7 +628,7 @@ function viewGuide(){
   h+=`<div class="card"><h2>예방접종 (국가 표준 일정)</h2>`+VAX.map(v=>{const d=addMonths(born,v.m),late=d.getTime()<=Date.now();
     return `<div class="cb"><input type="checkbox" id="vx-${v.id}" data-vax="${v.id}" ${S.vax[v.id]?'checked':''}><label for="vx-${v.id}" style="margin:0;color:var(--ink);font-size:14px">${v.name} <span class="muted small">${v.note?v.note+' · ':''}${dkey(d.getTime())}${v.m?'부터':''}</span> ${!S.vax[v.id]&&late?'<span class="chip low">확인</span>':''}</label></div>`}).join('')+
     `<p class="small muted">제품·접종 이력에 따라 시기가 달라질 수 있어요. 정확한 이력은 질병관리청 예방접종도우미(nip.kdca.go.kr)나 접종 병원에서 확인하세요.</p></div>`;
-  h+=`<div class="card"><h2>영유아 건강검진</h2><div class="rec"><span>1차</span><span>4~6개월</span></div><div class="rec"><span>2차</span><span>9~12개월</span></div><div class="rec"><span>3차</span><span>18~24개월</span></div></div>`;
+  h+=`<div class="card"><h2>영유아 건강검진 (총 8회)</h2>${[['1차','생후 14~35일',''],['2차','4~6개월',''],['3차','9~12개월','발달평가(K-DST) 시작'],['4차','18~24개월','구강검진 18~29개월'],['5차','30~36개월','구강검진 30~41개월'],['6차','42~48개월','구강검진 42~53개월'],['7차','54~60개월','구강검진 54~65개월'],['8차','66~71개월','']].map(r=>`<div class="rec"><span>${r[0]}</span><span>${r[1]}${r[2]?` <span class="muted small">· ${r[2]}</span>`:''}</span></div>`).join('')}<p class="small muted" style="margin:8px 0 0">출처: 건강검진 실시기준 [별표 3](보건복지부 고시). 월 단위 종료일은 개인마다 달라서 국민건강보험공단 '영유아 검진일자 조회'로 확인하세요. 달력 탭에서 날짜별로 볼 수 있어요.</p></div>`;
   h+=`<div class="card"><h2>이럴 땐 바로 병원에</h2><ul class="tips">${REDFLAGS.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
   h+=`<div class="card"><h2>안전 수면 (AAP)</h2><ul class="tips"><li>항상 등을 대고 눕혀 재우기</li><li>단단하고 평평한 매트리스, 이불·베개·인형·범퍼 없이</li><li>아기 침대는 부모 방에, 같은 침대는 X (최소 6개월까지 같은 방 권장)</li><li>너무 덥게 입히지 않기, 머리를 덮지 않기</li></ul></div>`;
   h+=`<div class="card"><h2>참고한 자료</h2><ul class="tips small"><li>WHO Child Growth Standards (성장표준)</li><li>질병관리청 국가예방접종 표준 일정, 영유아 건강검진(국민건강보험공단)</li><li>CDC "Learn the Signs. Act Early." 발달 이정표 2022 개정</li><li>AAP HealthyChildren.org 수유·수면·안전수면 권고</li><li>AASM(2016) 소아 수면시간 합의, National Sleep Foundation</li></ul></div>`;
