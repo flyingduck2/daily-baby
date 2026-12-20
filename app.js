@@ -542,6 +542,19 @@ function soonList(){ // 달력의 접종·검진 중 곧 챙길 것
   }
   return out;
 }
+function todayCard(){
+  const t=startOfDay(Date.now()),d=dayStats(t);if(!d.has)return'';
+  const dur=x=>{const m=Math.round(x*60);return m<60?m+'분':Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':'')};
+  const lastFeed=S.records.filter(x=>x.t==='feed'&&x.ts>=t).reduce((m,x)=>Math.max(m,x.ts),0);
+  const feedSub=[d.ml?d.ml+'ml':'',d.breastMin?'모유 '+d.breastMin+'분':'',d.solids?'이유식 '+d.solids+'회':''].filter(Boolean).join(', ');
+  return `<div class="sec-h"><h2>오늘 기록</h2><button class="btn ghost mini" data-tab="analysis" data-sub="feed">자세히</button></div>
+    <div class="card"><div class="minis" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="mini-s"><b>${d.feeds}회</b><span>수유${feedSub?' · '+feedSub:''}</span></div>
+    <div class="mini-s"><b>${d.sleep?dur(d.sleep):'-'}</b><span>수면${d.naps?' · 낮잠 '+d.naps+'번':''}</span></div>
+    <div class="mini-s"><b>${d.wet}번 / ${d.poo}번</b><span>소변 / 대변</span></div>
+    <div class="mini-s"><b>${lastFeed?agoShort(lastFeed):'-'}</b><span>마지막 수유</span></div></div>
+    <p class="small muted" style="margin:8px 0 0">베이비타임에서 가져온 기록 중 오늘(0시~현재) 분량이에요.</p></div>`;
+}
 function viewHome(){
   const a=ageInfo(),g=stageFor(a.months),hasRec=S.records.some(x=>x.t!=='growth'&&x.t!=='med');
   if(window.Cal&&Cal.load)Cal.load();
@@ -554,6 +567,7 @@ function viewHome(){
     h+=`<div class="sec-h"><h2>이번 주 한눈에</h2><button class="btn ghost mini" data-tab="analysis" data-sub="sum">분석 보기</button></div>
       <p class="lead">${esc(R.summary)}</p><div class="pebbles">${R.sig.map(pebble).join('')}</div>`;
   }else h+=`<div class="sec-h"><h2>이번 주 한눈에</h2></div>`+importCta();
+  h+=todayCard();
   const soon=soonList();
   if(soon.length)h+=`<div class="sec-h"><h2>곧 챙길 일</h2></div><div class="card"><div class="list">${soon.map(x=>`<button class="item ${x.c}" data-tab="${x.tab}" style="width:100%;background:none;border:0;text-align:left;color:inherit"><span class="dot">${ico('cal')}</span><span class="tx"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></span></button>`).join('')}</div></div>`;
   h+=`<div class="sec-h"><h2>${esc(g.label)}, 이렇게 해보세요</h2><button class="btn ghost mini" data-tab="guide">가이드</button></div>
@@ -678,7 +692,7 @@ function viewGuide(){
   const nextMs=MS.find(x=>x.m>=a.months)||MS[MS.length-1];
   let h=`<div class="sec-h"><h2>이럴 땐 바로 병원에</h2></div><section class="metric c-diaper tint" style="background:var(--bad-soft)"><ul class="tips" style="margin:0">${REDFLAGS.map(x=>`<li>${x}</li>`).join('')}</ul></section>`;
   h+=`<div class="sec-h"><h2>${esc(g.label)}, 이렇게 해보세요</h2></div><div class="card"><ul class="tips" style="margin:0">${g.tips.map(x=>`<li>${x}</li>`).join('')}</ul><p class="small muted" style="margin:10px 0 0">깨어 있는 시간 일반 가이드: ${g.awake}</p></div>`;
-  h+=`<div class="sec-h"><h2>접종과 건강검진</h2></div><div class="card c-sky"><p style="margin:0 0 10px">예방접종과 영유아 건강검진은 날짜 계산과 완료 체크를 모두 <b>달력</b>에서 해요. 달력 기준은 질병관리청 표준예방접종일정표와 건강검진 실시기준이에요.</p><button class="btn" data-tab="cal">달력에서 보기</button></div>`;
+  h+=`<div class="sec-h"><h2>접종과 건강검진</h2></div><div class="card c-sky"><p style="margin:0 0 10px">예방접종 전체 차수와 영유아 건강검진 8회는 <b>달력의 '목록'</b>에서 날짜 순서대로 한눈에 볼 수 있어요. 맞은 날짜를 적으면 그 날짜 칸에 표시돼요. 기준은 질병관리청 표준예방접종일정표와 건강검진 실시기준이에요.</p><div class="row"><button class="btn" data-act="callist">전체 목록 보기</button><button class="btn ghost" data-tab="cal">달력 열기</button></div></div>`;
   h+=`<div class="sec-h"><h2>발달 이정표</h2></div><div class="card"><p class="small muted" style="margin-top:0">해당 월령 아기 대부분이 하는 행동이에요(CDC 2022). 체크는 이 기기에만 저장돼요.</p>`;
   h+=MS.map(m=>`<details ${m.m===nextMs.m?'open':''}><summary>${m.m}개월 ${m.m===nextMs.m?'<span class="chip ok">지금 시기</span>':''}</summary>${m.items.map((t,i)=>{const id=m.m+'-'+i;return `<div class="cb"><input type="checkbox" id="ms-${id}" data-ms="${id}" ${S.ms[id]?'checked':''}><label for="ms-${id}">${t}</label></div>`}).join('')}</details>`).join('');
   h+=`<p class="small muted" style="margin:8px 0 0">여러 항목이 늦거나 한 번 하던 것을 못 하게 되면 다음 방문 때 소아과에 알려 주세요.</p></div>`;
@@ -696,7 +710,8 @@ function viewSettings(){
    <label for="pGender">성별 (성장곡선 기준)</label><select id="pGender"><option value="M" ${p.gender!=='F'?'selected':''}>남아</option><option value="F" ${p.gender==='F'?'selected':''}>여아</option></select>
    <div style="margin-top:14px"><button class="btn" data-act="saveprofile">저장</button></div></div>`;
   h+=`<div class="card"><h2>베이비타임 기록</h2><p class="muted small" style="margin-top:0">${n?`지금 ${n.toLocaleString('ko-KR')}건이 들어 있어요.`:'아직 가져온 기록이 없어요.'} 새로 내보낸 파일을 가져오면 겹치는 기록은 한 번만 들어가요.</p>
-   <div class="row"><button class="btn" data-act="import">기록 가져오기</button><button class="btn ghost" data-act="sample">샘플 데이터 넣기</button>${S.records.some(x=>x.sample)?'<button class="btn ghost" data-act="clearsample">샘플 지우기</button>':''}</div></div>`;
+   <div class="row"><button class="btn" data-act="import">기록 가져오기</button><button class="btn ghost" data-act="sample">샘플 데이터 넣기</button>${S.records.some(x=>x.sample)?'<button class="btn ghost" data-act="clearsample">샘플 지우기</button>':''}</div>
+   ${n?`<div class="row" style="margin-top:10px"><button class="btn sec" data-act="recs">가져온 기록 보기 (${n.toLocaleString('ko-KR')}건)</button></div>`:''}</div>`;
   h+=`<div class="card"><h2>백업과 복원</h2><p class="small muted" style="margin-top:0">모든 정보는 이 기기의 브라우저에만 저장돼요(서버로 전송되지 않음). 달력 체크도 함께 담겨요. 폰을 바꾸거나 앱을 지우기 전에 백업하세요.</p>
    <div class="row"><button class="btn sec" data-act="export">백업 파일 저장</button><button class="btn sec" data-act="importjson">백업 불러오기</button></div><input type="file" id="jsonFile" accept=".json,application/json" hidden></div>`;
   h+=`<div class="card"><h2>모두 지우기</h2><p class="small muted" style="margin-top:0">이 기기에 저장된 아기 정보, 기록, 달력 체크가 모두 지워져요.</p><button class="btn danger" data-act="reset">전체 삭제</button></div>`;
@@ -704,6 +719,20 @@ function viewSettings(){
 }
 
 /* ===================== 가져오기 시트 ===================== */
+const recDesc=x=>{
+  const tm=tstr(x.ts),dd=mdstr(x.ts)+' '+tm;
+  if(x.t==='feed')return [dd,x.sub==='breast'?'모유 '+(x.min||0)+'분':x.sub==='solid'?'이유식':(x.sub==='expr'?'유축 ':'분유 ')+(x.ml||0)+'ml'];
+  if(x.t==='sleep'){const m=Math.round((x.end-x.ts)/6e4);return [dd+'~'+tstr(x.end),(x.nk==='n'?'밤잠 ':'낮잠 ')+(m>=60?Math.floor(m/60)+'시간 ':'')+(m%60?m%60+'분':'')]}
+  if(x.t==='diaper')return [dd,x.sub==='both'?'소변+대변':x.sub==='poo'?'대변':'소변'];
+  if(x.t==='med')return [dd,'투약 '+(x.name||'')];
+  return [dd,'기록']};
+function openRecs(){
+  const all=S.records.filter(x=>x.t!=='growth').sort((a,b)=>b.ts-a.ts),list=all.slice(0,40);
+  openSheet(`<h2>가져온 기록 ${all.length.toLocaleString('ko-KR')}건</h2>
+   <p class="small muted" style="margin:0 0 8px">${all.length>40?'가장 최근 40건만 보여요. ':''}잘못 들어온 기록은 하나씩 지울 수 있어요. 몸무게·키는 분석의 '성장'에서 관리해요.</p>
+   <div id="recList">${list.map(x=>{const [a,b]=recDesc(x);return `<div class="rec"><span><b>${esc(b)}</b><br><span class="muted small">${esc(a)}</span></span><button class="btn ghost mini" data-act="delrec" data-id="${x.id}" aria-label="${esc(a+' '+b)} 삭제">삭제</button></div>`}).join('')||'<p class="muted small">기록이 없어요.</p>'}</div>
+   <div class="row" style="margin-top:14px">${all.length?'<button class="btn danger" data-act="clearrecs">가져온 기록 모두 지우기</button>':''}<button class="btn ghost" data-act="closesheet2">닫기</button></div>`);
+}
 function openImport(){
   openSheet(`<h2>베이비타임 기록 가져오기</h2>
    <ol class="tips" style="margin-top:0"><li>베이비타임에서 기록 내보내기(데이터 내보내기)로 파일을 받아요.</li><li>받은 <b>.zip 또는 .txt 파일 그대로</b> 아래에서 골라요. 여러 개를 한 번에 골라도 돼요.</li><li>읽은 결과를 확인하고 '추가하기'를 눌러요. 겹치는 기록은 한 번만 들어가요.</li></ol>
@@ -871,6 +900,10 @@ document.addEventListener('click',e=>{
   const a=el.dataset.act;
   if(a==='settings'){if(S.tab==='settings')S.tab=S.prev&&S.prev!=='settings'?S.prev:'home';else{S.prev=S.tab;S.tab='settings'}save();render();}
   else if(a==='import')openImport();
+  else if(a==='recs')openRecs();
+  else if(a==='delrec'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='한 번 더';return}S.records=S.records.filter(x=>x.id!==el.dataset.id);save();openRecs();render(true);toast('지웠어요')}
+  else if(a==='clearrecs'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='정말 모두 지울까요? 한 번 더';return}const n=S.records.filter(x=>x.t!=='growth').length;S.records=S.records.filter(x=>x.t==='growth');save();closeSheet();render(true);toast(n+'건을 지웠어요 (몸무게·키 기록은 그대로예요)')}
+  else if(a==='callist'){if(window.Cal&&Cal.openList)Cal.openList();S.tab='cal';save();render()}
   else if(a==='add')openGrowth();
   else if(a==='savegrowth')saveGrowth();
   else if(a==='closesheet2')closeSheet();

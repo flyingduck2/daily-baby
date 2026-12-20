@@ -154,9 +154,14 @@ function occ(ev, from, to) {
 }
 
 // from~to(포함)에 걸치는 모든 일정
+const doneDate = t => { const d = ensure().done[t.id]; return d && !d.skip && d.date ? d.date : ''; };
 function between(from, to) {
   const res = [];
-  for (const t of templates()) { const e = t.end || t.start; if (e >= from && t.start <= to) res.push({ ev: t, s: t.start, e }); }
+  for (const t of templates()) {
+    const ad = doneDate(t);                              // 접종·검진을 마치고 실제 날짜를 적었으면 그 날에 표시
+    const s = ad || t.start, e = ad || t.end || t.start;
+    if (e >= from && s <= to) res.push({ ev: t, s, e, actual: !!ad });
+  }
   for (const ev of ensure().events) for (const o of occ(ev, from, to)) res.push({ ev, s: o.s, e: o.e });
   return res;
 }
@@ -188,27 +193,56 @@ function badge(it) {
 }
 const repLabel = { weekly: '매주 반복', monthly: '매월 반복', yearly: '매년 반복' };
 
-function row(it) {
+const wd = s => WD[parse(s).getDay()];
+const planned = ev => ev.end ? `${md(ev.start)} ~ ${md(ev.end)}${ev.endEst && !ev.ovr ? ' (종료일 예상)' : ''}` : `${md(ev.start)}(${wd(ev.start)})`;
+function whenText(it, withDate) {            // 행 아래 줄에 보여줄 날짜 설명
+  const ev = it.ev, d = ensure().done[ev.id];
+  if (ev.check && d && !d.skip) {
+    const lab = ev.cat === 'vax' ? '접종일' : '검진일';
+    if (d.date) return `${lab} ${md(d.date)}(${wd(d.date)})${d.place ? ', ' + d.place : ''}${d.date !== ev.start ? `, 예정은 ${planned(ev)}` : ''}`;
+    return '완료했어요. 눌러서 실제 날짜를 적어 두세요';
+  }
+  if (ev.check && d && d.skip) return `건너뜀, 예정은 ${planned(ev)}`;
+  if (withDate) return planned(ev);
+  return it.e > it.s ? `${md(it.s)} ~ ${md(it.e)}${ev.endEst && !ev.ovr ? ' (종료일 예상)' : ''}` : '';
+}
+function row(it, withDate, compact) {
   const ev = it.ev, st = stat(ev), done = st === 'done';
-  const range = it.e > it.s ? `${md(it.s)} ~ ${md(it.e)}${ev.endEst && !ev.ovr ? ' (종료일 예상)' : ''}` : '';
-  const sub = [range, repLabel[ev.repeat] || ''].filter(Boolean).join(', ');
+  const sub = [whenText(it, withDate), repLabel[ev.repeat] || ''].filter(Boolean).join(', ');
   const box = ev.check
     ? `<input type="checkbox" data-cal-tick="${esc(ev.id)}" ${done ? 'checked' : ''} aria-label="${esc(ev.title)} 완료 표시">`
     : '<span class="sp"></span>';
   const clamp = 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden';
   return `<div class="cal-row cat-${ev.cat}${done ? ' is-done' : ''}">${box}<span class="cal-ic">${svg(ev.cat)}</span>
-    <button class="cal-main" data-cal="open" data-id="${esc(ev.id)}"><b>${esc(ev.title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${ev.note ? `<span style="${clamp}">${esc(ev.note)}</span>` : ''}</button>${badge(it)}</div>`;
+    <button class="cal-main" data-cal="open" data-id="${esc(ev.id)}"><b>${esc(ev.title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${ev.note && !compact ? `<span style="${clamp}">${esc(ev.note)}</span>` : ''}</button>${badge(it)}</div>`;
 }
 function sortItems(a) {
   const order = Object.keys(CATS);
   return a.slice().sort((x, y) => order.indexOf(x.ev.cat) - order.indexOf(y.ev.cat) || x.s.localeCompare(y.s));
 }
 
+/* 달력 칸에 들어가는 짧은 이름 (칸 폭에 맞춰 3~5글자) */
+const SHORT = { bcg: 'BCG', flu: '독감', var: '수두', hpv: 'HPV', mmr: 'MMR', hib: 'Hib', pcv: '폐렴', rota: '로타', hepb: 'B간', hepa: 'A간', hex: '6가', sep: '4·5가', dtap: 'DTaP', je: '일뇌' };
+function shortTitle(ev) {
+  if (!ev.tpl) return (ev.title || '일정').replace(/\s+/g, '').slice(0, 5);
+  const id = ev.id.slice(ev.id.indexOf(':') + 1), n = (id.match(/(\d+)$/) || [])[1];
+  if (ev.cat === 'check') return '검진' + (n ? n + '차' : '');
+  if (ev.cat === 'anniv') return id.indexOf('mb-') === 0 ? n + '개월' : ({ b1: '첫돌', b2: '두돌' })[id] || ev.title.replace(/\s/g, '');
+  if (ev.cat === 'wonder') return '도약' + (n || '');
+  if (ev.cat === 'food') return id === 'ready' ? '이유식준비' : '이유식';
+  if (id === 'rota-deadline') return '로타마감';
+  if (id === 'age4-6') return '만4~6세';
+  if (id === 'age11-12') return 'Tdap';
+  const k = id.replace(/\d+$/, '');
+  if (k === 'je') return '일뇌' + (id === 'je1' ? '1~2차' : n + '차');
+  const nm = SHORT[k]; if (!nm) return ev.title.replace(/\s/g, '').slice(0, 5);
+  return nm + (n && ['bcg', 'flu', 'var', 'hpv', 'mmr'].indexOf(k) < 0 ? n + '차' : n && k === 'mmr' ? n : '');
+}
 function monthGrid() {
   const v = vs(), t = today();
   const first = new Date(v.y, v.m, 1), dim = new Date(v.y, v.m + 1, 0).getDate();
   const rows = Math.ceil((first.getDay() + dim) / 7), gs = addD(first, -first.getDay()), ge = addD(gs, rows * 7 - 1);
-  const gsS = fmt(gs), geS = fmt(ge), dots = {}, bands = {}, cnt = {};
+  const gsS = fmt(gs), geS = fmt(ge), chips = {}, bands = {}, cnt = {};
   for (const it of between(gsS, geS)) {
     const st = stat(it.ev); if (st === 'skip') continue;
     const done = st === 'done', win = it.e > it.s;
@@ -216,15 +250,18 @@ function monthGrid() {
       const k = fmt(d); cnt[k] = (cnt[k] || 0) + 1;
       if (win && !done) (bands[k] = bands[k] || {})[it.ev.cat] = 1;
     }
-    if (it.s >= gsS && it.s <= geS) { const o = dots[it.s] = dots[it.s] || {}; o[it.ev.cat] = it.ev.cat in o ? o[it.ev.cat] && done : done; }
+    const lab = shortTitle(it.ev), add = (k, cont) => (chips[k] = chips[k] || []).push({ cat: it.ev.cat, lab, done, cont, full: it.ev.title });
+    if (it.s >= gsS && it.s <= geS) add(it.s, false);
+    if (win && !done) for (let d = addD(parse(it.s), 1); fmt(d) <= it.e && fmt(d) <= geS; d = addD(d, 1)) if (d.getDay() === 0 && fmt(d) >= gsS) add(fmt(d), true);   // 기간 일정은 매주 첫 칸에 이어짐 표시
   }
   const order = Object.keys(CATS);
   let h = `<div class="cal-wd">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="cal-grid">`;
   for (let i = 0; i < rows * 7; i++) {
     const d = addD(gs, i), ds = fmt(d), out = d.getMonth() !== v.m;
-    const dd = order.filter(k => dots[ds] && k in dots[ds]).map(k => `<i class="cal-dot cat-${k}${dots[ds][k] ? ' done' : ''}"></i>`).join('');
+    const cs = (chips[ds] || []).slice().sort((a, b) => a.cont - b.cont || order.indexOf(a.cat) - order.indexOf(b.cat));
+    const dd = cs.slice(0, 3).map(x => `<span class="cal-chip cat-${x.cat}${x.done ? ' done' : ''}${x.cont ? ' cont' : ''}">${x.done ? '✓' : ''}${esc(x.lab)}</span>`).join('') + (cs.length > 3 ? `<span class="cal-more">+${cs.length - 3}</span>` : '');
     const bb = order.filter(k => bands[ds] && bands[ds][k]).slice(0, 2).map(k => `<i class="cal-band cat-${k}"></i>`).join('');
-    h += `<button class="cal-cell${out ? ' out' : ''}${ds === t ? ' today' : ''}${ds === v.sel ? ' sel' : ''}${d.getDay() === 0 ? ' sun' : ''}" data-cal="day" data-d="${ds}" aria-pressed="${ds === v.sel}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일${ds === t ? ' 오늘' : ''}, 일정 ${cnt[ds] || 0}개"><span class="n">${d.getDate()}</span><span class="cal-dots">${dd}</span><span class="cal-bands">${bb}</span></button>`;
+    h += `<button class="cal-cell${out ? ' out' : ''}${ds === t ? ' today' : ''}${ds === v.sel ? ' sel' : ''}${d.getDay() === 0 ? ' sun' : ''}" data-cal="day" data-d="${ds}" aria-pressed="${ds === v.sel}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일${ds === t ? ' 오늘' : ''}, 일정 ${cnt[ds] || 0}개${cs.length ? ': ' + cs.map(x => x.full).join(', ') : ''}"><span class="n">${d.getDate()}</span><span class="cal-dots">${dd}</span><span class="cal-bands">${bb}</span></button>`;
   }
   return h + '</div>';
 }
@@ -239,13 +276,43 @@ function weekView() {
   return h;
 }
 
+const modeRow = c => `<div class="row" style="margin-bottom:8px"><div class="seg" style="flex:1"><button data-cal="mode" data-m="m" class="${c.mode === 'm' ? 'on' : ''}">월간</button><button data-cal="mode" data-m="w" class="${c.mode === 'w' ? 'on' : ''}">주간</button><button data-cal="mode" data-m="l" class="${c.mode === 'l' ? 'on' : ''}">목록</button></div><button class="btn sec" data-cal="today">오늘</button><button class="btn add" data-cal="add" aria-label="일정 추가">+</button></div>`;
+
+/* ---------- 목록: 전체 일정을 날짜 순서대로 ---------- */
+const FILTERS = { vc: ['접종·검진', ['vax', 'check']], food: ['이유식', ['food']], fun: ['발달·기념일', ['wonder', 'anniv']], all: ['전체', null] };
+function progress(k, label) {
+  const a = templates().filter(e => e.check && e.cat === k);
+  if (!a.length) return '';
+  const d = a.filter(e => stat(e) === 'done').length, l = a.filter(e => stat(e) === 'late').length, pct = Math.round(d / a.length * 100);
+  return `<div class="cal-prog cat-${k}"><div class="row" style="justify-content:space-between"><b>${label}</b><span class="small">${a.length}개 중 ${d}개 완료${l ? `, 체크 필요 ${l}개` : ''}</span></div><div class="bar" role="img" aria-label="${label} ${pct}% 완료"><i style="width:${pct}%"></i></div></div>`;
+}
+function listCard() {
+  const c = ensure(), t = today(), f = FILTERS[c.filter] ? c.filter : 'vc', cats = FILTERS[f][1], order = Object.keys(CATS);
+  let items = templates().filter(ev => !cats || cats.indexOf(ev.cat) >= 0).map(ev => { const ad = doneDate(ev); return { ev, s: ad || ev.start, e: ad || ev.end || ev.start, actual: !!ad }; });
+  if (!cats) for (const ev of c.events) if ((ev.repeat || 'none') === 'none') items.push({ ev, s: ev.start, e: ev.end || ev.start });
+  items.sort((a, b) => a.s < b.s ? -1 : a.s > b.s ? 1 : order.indexOf(a.ev.cat) - order.indexOf(b.ev.cat));
+  let h = `<div class="card">${modeRow(c)}<div class="cal-filter">${Object.keys(FILTERS).map(k => `<button class="chipbtn" data-cal="filter" data-f="${k}" ${k === f ? 'aria-current="true"' : ''}>${FILTERS[k][0]}</button>`).join('')}</div>`;
+  if (f === 'vc') h += progress('vax', '예방접종') + progress('check', '건강검진');
+  let mk = '', marked = false;
+  const mark = () => { marked = true; return `<div class="cal-today" id="calToday"><i></i><span>오늘 ${md(t)}</span><i></i></div>`; };
+  for (const it of items) {
+    if (!marked && it.s >= t) h += (mk = '') + mark();
+    const m = it.s.slice(0, 7);
+    if (m !== mk) { mk = m; h += `<h3 class="cal-mh">${it.s.slice(0, 4)}년 ${+it.s.slice(5, 7)}월</h3>`; }
+    h += row(it, true, true);
+  }
+  if (!marked) h += mark();
+  if (!items.length) h += '<div class="cal-empty">표시할 일정이 없어요.</div>';
+  return h + '</div>';
+}
+
 function calCard() {
   const c = ensure(), v = vs();
   let label;
   if (c.mode === 'm') label = `${v.y}년 ${v.m + 1}월`;
   else { const a = addD(parse(v.sel), -parse(v.sel).getDay()), b = addD(a, 6); label = `${md(fmt(a))} ~ ${md(fmt(b))}`; }
   let h = `<div class="card"><div class="cal-nav"><button class="btn ghost" data-cal="prev" aria-label="이전">‹</button><h2>${label}</h2><button class="btn ghost" data-cal="next" aria-label="다음">›</button></div>
-    <div class="row" style="margin-bottom:8px"><div class="seg" style="flex:1"><button data-cal="mode" data-m="m" class="${c.mode === 'm' ? 'on' : ''}">월간</button><button data-cal="mode" data-m="w" class="${c.mode === 'w' ? 'on' : ''}">주간</button></div><button class="btn sec" data-cal="today">오늘</button></div>`;
+    ${modeRow(c)}`;
   h += c.mode === 'm' ? monthGrid() : weekView();
   h += `<div class="cal-legend">${Object.keys(CATS).map(k => `<span class="cat-${k}"><i class="cal-dot cat-${k}"></i>${CATS[k].n}</span>`).join('')}</div>`;
   if (c.settings.wonder && !c.settings.due) h += `<div class="notice">출산예정일을 설정에 입력하면 원더윅스(참고용) 일정이 표시돼요.</div>`;
@@ -268,9 +335,7 @@ function upcomingCard() {
 const lateItems = () => templates().filter(e => stat(e) === 'late');
 function lateCard() {
   const l = lateItems(); if (!l.length) return '';
-  return `<div class="card"><h2>체크가 필요한 지난 일정 <span class="chip low">${l.length}건</span></h2>
-    <p class="muted small" style="margin:0 0 8px">날짜가 지났지만 아직 체크하지 않은 일정이에요. 이미 맞았거나 다녀왔다면 한꺼번에 완료로 표시할 수 있어요. 시기를 놓쳤더라도 일정은 그대로 두니, 남은 차수는 소아과와 상의하세요.</p>
-    <div class="row"><button class="btn" data-cal="late">지난 일정 한꺼번에 체크</button><a class="btn ghost" style="text-decoration:none" href="https://nip.kdca.go.kr" target="_blank" rel="noopener">예방접종도우미 열기</a></div></div>`;
+  return `<div class="card cal-late"><div class="cal-late-t"><b>체크가 필요한 지난 일정</b><span class="chip low">${l.length}건</span><div class="small muted">이미 맞았거나 다녀왔다면 한꺼번에 완료로 표시해요.</div></div><button class="btn mini" data-cal="late">체크하기</button></div>`;
 }
 
 function settingsCard() {
@@ -296,13 +361,19 @@ function view() {
   if (!S.profile.birth) return '<div class="card">먼저 아기 정보를 설정해 주세요.</div>';
   let h = '';
   if (!DATA) return h + `<div class="card"><p class="muted" style="margin:0">${ERR ? '일정 데이터를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 열어 주세요. (' + esc(ERR) + ')' : '일정을 만드는 중이에요…'}</p></div>`;
-  h += lateCard() + calCard();
-  if (ensure().mode === 'm') h += dayCard();
-  else h += `<div class="card"><button class="btn sec" data-cal="add">+ 일정 추가</button></div>`;
-  h += upcomingCard() + settingsCard() + sourcesCard();
+  h += lateCard();
+  if (ensure().mode === 'l') h += listCard();
+  else {
+    h += calCard();
+    if (ensure().mode === 'm') h += dayCard();
+    else h += `<div class="card"><button class="btn sec" data-cal="add">+ 일정 추가</button></div>`;
+    h += upcomingCard();
+  }
+  h += settingsCard() + sourcesCard();
   return h + (typeof disclaimer === 'function' ? disclaimer() : '');
 }
 
+let SCROLLTODAY = false;
 function repaint() {
   if (S.tab !== 'cal' || !S.profile.birth) return;
   const so = $('#calSet'), sr = $('#calSrc');          // 다시 그리기 전에 펼침 상태를 읽어 둠
@@ -310,7 +381,9 @@ function repaint() {
   if (sr) SRCOPEN = sr.open;
   const y = window.scrollY;
   $('#view').innerHTML = view();
-  window.scrollTo(0, y);
+  const tt = SCROLLTODAY && $('#calToday');
+  SCROLLTODAY = false;
+  if (tt) tt.scrollIntoView({ block: 'center' }); else window.scrollTo(0, y);
 }
 
 /* ---------- 시트(팝업) ---------- */
@@ -354,7 +427,7 @@ function sheetEv(ev, date) {
 function sheetLate() {
   const l = lateItems();
   return `<div class="cal-detail"><h2 style="margin:0 0 4px">지난 일정 한꺼번에 체크</h2>
-    <p class="small muted" style="margin:0 0 8px">이미 맞았거나 다녀온 일정만 골라 주세요. 날짜와 병원 기록은 일정을 눌러 따로 적을 수 있어요.</p>
+    <p class="small muted" style="margin:0 0 8px">이미 맞았거나 다녀온 일정만 골라 주세요. 날짜와 병원 기록은 일정을 눌러 따로 적을 수 있어요. 시기를 놓쳤더라도 일정은 그대로 두니, 남은 차수는 소아과와 상의하세요. 접종 기록이 헷갈리면 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener" style="color:var(--accent)">예방접종도우미</a>에서 확인할 수 있어요.</p>
     <div class="cal-late-list">${l.map(e => `<div class="cb"><input type="checkbox" id="lt-${esc(e.id)}" data-late="${esc(e.id)}"><label for="lt-${esc(e.id)}" style="margin:0;color:var(--ink);font-size:14px">${esc(e.title)} <span class="muted small">${e.end ? md(e.start) + '~' + md(e.end) : md(e.start)}</span></label></div>`).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="btn" data-cal="late-save">선택한 일정 완료로 표시</button><button class="btn sec" data-cal="late-all">모두 선택</button><button class="btn ghost" data-act="closesheet2">닫기</button></div></div>`;
 }
@@ -381,8 +454,9 @@ document.addEventListener('click', e => {
     if (c.mode === 'm') { const d = new Date(v.y, v.m + k, 1), t = new Date(); v.y = d.getFullYear(); v.m = d.getMonth(); v.sel = (t.getFullYear() === v.y && t.getMonth() === v.m) ? fmt(t) : fmt(d); }
     else go(fmt(addD(parse(v.sel), 7 * k)));
     repaint();
-  } else if (a === 'today') { go(today()); repaint(); }
-  else if (a === 'mode') { c.mode = el.dataset.m; save(); repaint(); }
+  } else if (a === 'today') { go(today()); SCROLLTODAY = c.mode === 'l'; repaint(); }
+  else if (a === 'mode') { c.mode = el.dataset.m; SCROLLTODAY = c.mode === 'l'; save(); repaint(); }
+  else if (a === 'filter') { c.filter = el.dataset.f; SCROLLTODAY = true; save(); repaint(); }
   else if (a === 'open') openEv(id);
   else if (a === 'add') openSheet(sheetEv(null, v.sel));
   else if (a === 'late') openSheet(sheetLate());
@@ -444,5 +518,5 @@ function soon(days) {
     }));
 }
 const lateCount = () => lateItems().length;
-window.Cal = { view, load, soon, lateCount, templates, between, stat, _reset() { CACHE = { key: '', list: [] }; } };
+window.Cal = { view, load, soon, lateCount, templates, between, stat, openList() { ensure().mode = 'l'; SCROLLTODAY = false; save(); }, _reset() { CACHE = { key: '', list: [] }; } };
 })();
