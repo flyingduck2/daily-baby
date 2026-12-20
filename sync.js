@@ -11,7 +11,7 @@
 'use strict';
 
 // 서버 주소와 공개 키(앱용 공개 키라 코드에 있어도 안전해요. 표는 잠겨 있고 함수 두 개로만 접근해요)
-const CFG = { url: '', key: '' };
+const CFG = { url: 'https://franjysqkzrcdejbljlr.supabase.co', key: 'sb_publishable_EdpPfrQa2YwiRh6NK7y1zQ_3hZwl7AV' };
 
 const META_KEY = 'seungwoo-sync-v1';
 const POLL_MS = 8000, BATCH = 300, PULL_LIMIT = 500, OVERLAP = 200;
@@ -20,6 +20,7 @@ const te = new TextEncoder(), td = new TextDecoder();
 
 let M = loadMeta();                                       // { code, init, rev, ents:{키:{t,h,d,x}}, last, err }
 let FID = '', CKEY = null;
+let gen = 0;                                              // 동기화를 켜거나 끌 때마다 올라가요(끄기 직전에 시작한 통신 결과를 버리려고)
 let running = false, again = false, timer = null, poller = null, applying = false, pendingRender = false;
 let state = M.code ? 'idle' : 'off';                      // off | idle | busy | ok | err | offline
 let pendingJoin = '';
@@ -67,14 +68,18 @@ function h53(str) {                                       // 내용이 바뀌었
 
 /* ---------- 서버 호출 ---------- */
 async function rpc(fn, args) {
+  const g = gen;
   const headers = { 'Content-Type': 'application/json', apikey: CFG.key };
   if (/^eyJ/.test(CFG.key)) headers.Authorization = 'Bearer ' + CFG.key;
   const r = await fetch(CFG.url.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers, body: JSON.stringify(args) });
+  if (g !== gen) throw new Error('stopped');                // 응답을 기다리는 사이에 동기화를 껐으면 결과를 쓰지 않아요
   if (!r.ok) {
     let m = ''; try { m = (await r.json()).message || ''; } catch (_) {}
     throw new Error(m || ('서버 응답 ' + r.status));
   }
-  return r.json();
+  const j = await r.json();
+  if (g !== gen) throw new Error('stopped');
+  return j;
 }
 
 /* ---------- 앱 데이터 <-> 항목 ---------- */
@@ -186,6 +191,7 @@ function setState(s) { state = s; paint(); }
 async function run(full) {
   if (!M.code || !CFG.url) return;
   if (running) { again = true; return; }
+  const g = gen;
   running = true; if (full || !M.last) setState('busy');
   try {
     if (!CKEY) await derive(M.code);
@@ -193,9 +199,11 @@ async function run(full) {
     if (!M.init) { chg = await pull(0); M.init = 1; dedupeLocal(); diff(); }          // 처음에는 서버 내용을 먼저 받아 합쳐요
     else { dedupeLocal(); diff(); chg = await pull(full ? Math.max(0, (M.rev || 0) - OVERLAP) : (M.rev || 0)); dedupeLocal(); diff(); }
     await push();
+    if (g !== gen) return;
     M.last = Date.now(); M.err = ''; saveMeta(); setState('ok');
     if (chg) rerender();
   } catch (e) {
+    if (g !== gen) return;
     M.err = String(e && e.message || e); saveMeta();
     setState(navigator.onLine === false ? 'offline' : 'err');
   } finally {
@@ -278,7 +286,7 @@ function joinInputSheet() {
 
 /* ---------- 시작·참여·끄기 ---------- */
 async function enable(code, isNew) {
-  stopPolling();
+  stopPolling(); gen++;
   M = { code, init: 0, rev: 0, ents: {}, last: 0, err: '' };
   CKEY = null; saveMeta(); setState('idle');
   await derive(code);
@@ -292,7 +300,7 @@ async function checkExists(code) {
   return rows.length > 0;
 }
 function leave() {
-  stopPolling(); try { localStorage.removeItem(META_KEY); } catch (_) {}
+  stopPolling(); gen++; try { localStorage.removeItem(META_KEY); } catch (_) {}
   M = { ents: {} }; CKEY = null; FID = ''; state = 'off';
 }
 
