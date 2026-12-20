@@ -1,7 +1,7 @@
 {
   "name": "승우 데일리",
   "short_name": "승우",
-  "description": "베이비타임 기록 분석, 접종·검진 달력, 가전 관리를 한곳에서",
+  "description": "베이비타임 기록 분석과 접종·검진 달력을 한곳에서",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

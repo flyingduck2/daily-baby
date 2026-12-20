@@ -13,9 +13,9 @@
   --p-sleep:#E3D9FF;--pr-sleep:#6A4FBF;
   --p-diaper:#FFDCC7;--pr-diaper:#B85C2E;
   --p-growth:#C9F0E1;--pr-growth:#1F7F62;
-  --p-appl:#CDE7F7;--pr-appl:#2B76AB;
+  --p-sky:#CDE7F7;--pr-sky:#2B76AB;
   --p-love:#FFD6E0;--pr-love:#C2476E;
-  --m-feed:#E8B93A;--m-sleep:#A18AE6;--m-diaper:#EE9468;--m-growth:#58C0A0;--m-appl:#6BB1E0;--m-love:#F28B9B;
+  --m-feed:#E8B93A;--m-sleep:#A18AE6;--m-diaper:#EE9468;--m-growth:#58C0A0;--m-sky:#6BB1E0;--m-love:#F28B9B;
   --st-good:#1F7F62;--st-fine:#2B76AB;--st-watch:#B85C2E;--st-consult:#A8352C;--st-none:#8A776D;
   --night:rgba(106,79,191,.10);--shadow:0 6px 18px rgba(166,61,90,.10);
   --f-title:"Jua","Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
@@ -27,8 +27,8 @@
   --accent:#F2A0BA;--accent-soft:#5C3443;--accent-ink:#2A2536;--coral:#F28B9B;
   --bad:#FF9D94;--bad-soft:#5E3030;--warn-soft:#5E4330;--info-soft:#2C4A5E;--ok-soft:#2B5246;
   --p-feed:#5B5030;--pr-feed:#E6CF6A;--p-sleep:#43396B;--pr-sleep:#B8A6F0;--p-diaper:#5E4333;--pr-diaper:#F0AE86;
-  --p-growth:#2B5246;--pr-growth:#7FD3B5;--p-appl:#2C4A5E;--pr-appl:#8EC5E8;--p-love:#5C3443;--pr-love:#F2A0BA;
-  --m-feed:#C9A93E;--m-sleep:#8A78C9;--m-diaper:#CF8A63;--m-growth:#58B79A;--m-appl:#6FA7CF;--m-love:#D98399;
+  --p-growth:#2B5246;--pr-growth:#7FD3B5;--p-sky:#2C4A5E;--pr-sky:#8EC5E8;--p-love:#5C3443;--pr-love:#F2A0BA;
+  --m-feed:#C9A93E;--m-sleep:#8A78C9;--m-diaper:#CF8A63;--m-growth:#58B79A;--m-sky:#6FA7CF;--m-love:#D98399;
   --st-good:#7FD3B5;--st-fine:#8EC5E8;--st-watch:#F0AE86;--st-consult:#FF9D94;--st-none:#A99C98;
   --night:rgba(184,166,240,.10);--shadow:none;color-scheme:dark}}
 
@@ -108,7 +108,7 @@ nav.tabs button[aria-current=page] .pill{background:var(--accent-soft)}
 .pebble .v{font:30px/1.15 var(--f-title);margin-top:2px}.pebble .v small{font-size:14px;margin-left:3px}
 .pebble .chip{margin-top:auto;align-self:flex-start;background:var(--card)}
 .c-feed{--c:var(--p-feed);--cr:var(--pr-feed);--cm:var(--m-feed)}.c-sleep{--c:var(--p-sleep);--cr:var(--pr-sleep);--cm:var(--m-sleep)}.c-diaper{--c:var(--p-diaper);--cr:var(--pr-diaper);--cm:var(--m-diaper)}
-.c-growth{--c:var(--p-growth);--cr:var(--pr-growth);--cm:var(--m-growth)}.c-appl{--c:var(--p-appl);--cr:var(--pr-appl);--cm:var(--m-appl)}.c-love{--c:var(--p-love);--cr:var(--pr-love);--cm:var(--m-love)}
+.c-growth{--c:var(--p-growth);--cr:var(--pr-growth);--cm:var(--m-growth)}.c-sky{--c:var(--p-sky);--cr:var(--pr-sky);--cm:var(--m-sky)}.c-love{--c:var(--p-love);--cr:var(--pr-love);--cm:var(--m-love)}
 .lead{font:19px/1.55 var(--f-title);margin:0 0 12px;text-wrap:pretty}
 
 /* 목록 */

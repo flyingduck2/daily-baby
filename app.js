@@ -7,13 +7,14 @@ const pad=n=>String(n).padStart(2,'0');
 const f1=x=>x==null||isNaN(x)?'-':String(Math.round(x*10)/10);
 const f0=x=>x==null||isNaN(x)?'-':String(Math.round(x));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const TAB_IDS=['home','cal','analysis','guide','appl','settings'];
+const TAB_IDS=['home','cal','analysis','guide','settings'];
 function defaults(){return{profile:{name:'',birth:'',gender:'M'},records:[],vax:{},ms:{},tab:'home',sub:'sum',prev:'home',gm:'w'}}
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(KEY)),s=j?Object.assign(defaults(),j):defaults();
     // 예전 버전의 탭 이름 정리: 기록 → 분석, 성장 → 분석의 성장
     if(s.tab==='growth'){s.tab='analysis';s.sub='growth'}
+    if(s.tab==='appl')s.tab='home';
     if(!TAB_IDS.includes(s.tab))s.tab='analysis';
     return s;
   }catch(e){return defaults()}
@@ -468,7 +469,6 @@ const IC={
  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  analysis:'<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
  guide:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/>',
- appl:'<rect x="4.5" y="3" width="15" height="18" rx="3"/><circle cx="12" cy="13.5" r="4"/><path d="M8 7h.01M11 7h.01"/>',
  feed:'<path d="M10 3h4M11 3v3M13 3v3M8.5 8h7l1 3v8a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-8z"/><path d="M9 14h6"/>',
  sleep:'<path d="M20 14.5A8 8 0 1 1 9.5 4 6.3 6.3 0 0 0 20 14.5z"/>',
  diaper:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
@@ -480,7 +480,7 @@ const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const KIND_ICON={feed:'feed',sleep:'sleep',nap:'sleep',night:'sleep',diaper:'diaper',growth:'growth'};
 
 /* ===================== 틀 ===================== */
-const TABS=[['home','홈'],['cal','달력'],['analysis','분석'],['guide','가이드'],['appl','가전']];
+const TABS=[['home','홈'],['cal','달력'],['analysis','분석'],['guide','가이드']];
 function renderTop(){
   const p=S.profile;
   $('#top').innerHTML=`<span class="brand"><i></i>${esc(p.birth?babyName():'아기')} 데일리</span>`+
@@ -496,7 +496,7 @@ function render(keep){
   renderTabs();
   if(S.tab==='cal'&&window.Cal&&Cal.load)Cal.load();
   const V={home:viewHome,cal:()=>window.Cal?Cal.view():'<div class="card">달력을 불러오지 못했어요. 새로고침해 보세요.</div>',analysis:viewAnalysis,guide:viewGuide,
-    appl:()=>window.Appl?Appl.view():'<div class="card">가전 화면을 불러오지 못했어요. 새로고침해 보세요.</div>',settings:viewSettings};
+    settings:viewSettings};
   $('#view').innerHTML=V[S.tab]();
   window.scrollTo(0,keep?y:0);
 }
@@ -522,7 +522,7 @@ function mobileSvg(){ // 아기 침대 위 모빌: 달·별·구름이 천천히
    <g class="sw"><line x1="132" y1="4" x2="132" y2="104" stroke="var(--ink)" stroke-width="1.6" opacity=".45"/>
      <polygon transform="translate(132 126)" points="${starPts(21,9)}" fill="var(--p-feed)" stroke="var(--pr-feed)" stroke-width="2.6" stroke-linejoin="round"/></g>
    <g class="sw"><line x1="208" y1="7" x2="208" y2="56" stroke="var(--ink)" stroke-width="1.6" opacity=".45"/>
-     <path transform="translate(208 76)" d="M-22 12a9 9 0 0 1 2-17.5 13 13 0 0 1 24-3 10 10 0 0 1 13 9.5 8 8 0 0 1-4 11z" fill="var(--p-appl)" stroke="var(--pr-appl)" stroke-width="2.6" stroke-linejoin="round"/></g></svg>`;
+     <path transform="translate(208 76)" d="M-22 12a9 9 0 0 1 2-17.5 13 13 0 0 1 24-3 10 10 0 0 1 13 9.5 8 8 0 0 1-4 11z" fill="var(--p-sky)" stroke="var(--pr-sky)" stroke-width="2.6" stroke-linejoin="round"/></g></svg>`;
 }
 function pebble(s){
   const v=s.value!=null?`${s.value}<small>${s.unit}</small>`:'<small style="font-size:20px">-</small>';
@@ -533,14 +533,13 @@ function importCta(){
    <h2>베이비타임 기록을 가져오면 분석해 드려요</h2><p class="muted small">수유량, 기저귀 횟수, 낮잠 횟수와 시간을 월령에 맞는 기준과 비교해서 괜찮은지, 무엇을 챙기면 좋을지 알려 드려요.</p>
    <div class="row" style="justify-content:center"><button class="btn" data-act="import">기록 가져오기</button><button class="btn ghost" data-act="sample">샘플로 체험</button></div></div>`;
 }
-function soonList(){ // 달력의 접종·검진과 가전 교체 알림을 한 목록으로
+function soonList(){ // 달력의 접종·검진 중 곧 챙길 것
   const out=[];
   if(window.Cal&&Cal.soon){
     const late=Cal.lateCount();
-    if(late)out.push({k:'cal',c:'c-appl',title:`체크하지 않은 지난 접종·검진 ${late}건`,sub:'이미 다녀왔다면 한꺼번에 체크할 수 있어요',tab:'cal'});
-    for(const x of Cal.soon(30).slice(0,3))out.push({k:x.cat,c:x.cat==='vax'?'c-appl':'c-growth',title:x.title,sub:x.when,tab:'cal'});
+    if(late)out.push({k:'cal',c:'c-sky',title:`체크하지 않은 지난 접종·검진 ${late}건`,sub:'이미 다녀왔다면 한꺼번에 체크할 수 있어요',tab:'cal'});
+    for(const x of Cal.soon(30).slice(0,3))out.push({k:x.cat,c:x.cat==='vax'?'c-sky':'c-growth',title:x.title,sub:x.when,tab:'cal'});
   }
-  if(window.Appl)for(const x of Appl.due().slice(0,3))out.push({k:'appl',c:'c-appl',title:x.text,sub:x.left<0?`${-x.left}일 지났어요`:x.left===0?'오늘이에요':`${x.left}일 남았어요`,tab:'appl'});
   return out;
 }
 function viewHome(){
@@ -556,7 +555,7 @@ function viewHome(){
       <p class="lead">${esc(R.summary)}</p><div class="pebbles">${R.sig.map(pebble).join('')}</div>`;
   }else h+=`<div class="sec-h"><h2>이번 주 한눈에</h2></div>`+importCta();
   const soon=soonList();
-  if(soon.length)h+=`<div class="sec-h"><h2>곧 챙길 일</h2></div><div class="card"><div class="list">${soon.map(x=>`<button class="item ${x.c}" data-tab="${x.tab}" style="width:100%;background:none;border:0;text-align:left;color:inherit"><span class="dot">${ico(x.tab==='appl'?'appl':x.k==='cal'?'cal':'cal')}</span><span class="tx"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></span></button>`).join('')}</div></div>`;
+  if(soon.length)h+=`<div class="sec-h"><h2>곧 챙길 일</h2></div><div class="card"><div class="list">${soon.map(x=>`<button class="item ${x.c}" data-tab="${x.tab}" style="width:100%;background:none;border:0;text-align:left;color:inherit"><span class="dot">${ico('cal')}</span><span class="tx"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></span></button>`).join('')}</div></div>`;
   h+=`<div class="sec-h"><h2>${esc(g.label)}, 이렇게 해보세요</h2><button class="btn ghost mini" data-tab="guide">가이드</button></div>
     <div class="card"><ul class="tips" style="margin:0">${g.tips.slice(0,3).map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
   return h+disclaimer();
@@ -679,7 +678,7 @@ function viewGuide(){
   const nextMs=MS.find(x=>x.m>=a.months)||MS[MS.length-1];
   let h=`<div class="sec-h"><h2>이럴 땐 바로 병원에</h2></div><section class="metric c-diaper tint" style="background:var(--bad-soft)"><ul class="tips" style="margin:0">${REDFLAGS.map(x=>`<li>${x}</li>`).join('')}</ul></section>`;
   h+=`<div class="sec-h"><h2>${esc(g.label)}, 이렇게 해보세요</h2></div><div class="card"><ul class="tips" style="margin:0">${g.tips.map(x=>`<li>${x}</li>`).join('')}</ul><p class="small muted" style="margin:10px 0 0">깨어 있는 시간 일반 가이드: ${g.awake}</p></div>`;
-  h+=`<div class="sec-h"><h2>접종과 건강검진</h2></div><div class="card c-appl"><p style="margin:0 0 10px">예방접종과 영유아 건강검진은 날짜 계산과 완료 체크를 모두 <b>달력</b>에서 해요. 달력 기준은 질병관리청 표준예방접종일정표와 건강검진 실시기준이에요.</p><button class="btn" data-tab="cal">달력에서 보기</button></div>`;
+  h+=`<div class="sec-h"><h2>접종과 건강검진</h2></div><div class="card c-sky"><p style="margin:0 0 10px">예방접종과 영유아 건강검진은 날짜 계산과 완료 체크를 모두 <b>달력</b>에서 해요. 달력 기준은 질병관리청 표준예방접종일정표와 건강검진 실시기준이에요.</p><button class="btn" data-tab="cal">달력에서 보기</button></div>`;
   h+=`<div class="sec-h"><h2>발달 이정표</h2></div><div class="card"><p class="small muted" style="margin-top:0">해당 월령 아기 대부분이 하는 행동이에요(CDC 2022). 체크는 이 기기에만 저장돼요.</p>`;
   h+=MS.map(m=>`<details ${m.m===nextMs.m?'open':''}><summary>${m.m}개월 ${m.m===nextMs.m?'<span class="chip ok">지금 시기</span>':''}</summary>${m.items.map((t,i)=>{const id=m.m+'-'+i;return `<div class="cb"><input type="checkbox" id="ms-${id}" data-ms="${id}" ${S.ms[id]?'checked':''}><label for="ms-${id}">${t}</label></div>`}).join('')}</details>`).join('');
   h+=`<p class="small muted" style="margin:8px 0 0">여러 항목이 늦거나 한 번 하던 것을 못 하게 되면 다음 방문 때 소아과에 알려 주세요.</p></div>`;
@@ -698,9 +697,9 @@ function viewSettings(){
    <div style="margin-top:14px"><button class="btn" data-act="saveprofile">저장</button></div></div>`;
   h+=`<div class="card"><h2>베이비타임 기록</h2><p class="muted small" style="margin-top:0">${n?`지금 ${n.toLocaleString('ko-KR')}건이 들어 있어요.`:'아직 가져온 기록이 없어요.'} 새로 내보낸 파일을 가져오면 겹치는 기록은 한 번만 들어가요.</p>
    <div class="row"><button class="btn" data-act="import">기록 가져오기</button><button class="btn ghost" data-act="sample">샘플 데이터 넣기</button>${S.records.some(x=>x.sample)?'<button class="btn ghost" data-act="clearsample">샘플 지우기</button>':''}</div></div>`;
-  h+=`<div class="card"><h2>백업과 복원</h2><p class="small muted" style="margin-top:0">모든 정보는 이 기기의 브라우저에만 저장돼요(서버로 전송되지 않음). 달력 체크, 가전 정보도 함께 담겨요. 폰을 바꾸거나 앱을 지우기 전에 백업하세요.</p>
+  h+=`<div class="card"><h2>백업과 복원</h2><p class="small muted" style="margin-top:0">모든 정보는 이 기기의 브라우저에만 저장돼요(서버로 전송되지 않음). 달력 체크도 함께 담겨요. 폰을 바꾸거나 앱을 지우기 전에 백업하세요.</p>
    <div class="row"><button class="btn sec" data-act="export">백업 파일 저장</button><button class="btn sec" data-act="importjson">백업 불러오기</button></div><input type="file" id="jsonFile" accept=".json,application/json" hidden></div>`;
-  h+=`<div class="card"><h2>모두 지우기</h2><p class="small muted" style="margin-top:0">이 기기에 저장된 아기 정보, 기록, 달력 체크, 가전 정보가 모두 지워져요.</p><button class="btn danger" data-act="reset">전체 삭제</button></div>`;
+  h+=`<div class="card"><h2>모두 지우기</h2><p class="small muted" style="margin-top:0">이 기기에 저장된 아기 정보, 기록, 달력 체크가 모두 지워져요.</p><button class="btn danger" data-act="reset">전체 삭제</button></div>`;
   return h;
 }
 
