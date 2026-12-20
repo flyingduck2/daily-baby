@@ -252,7 +252,6 @@ function monthGrid() {
     }
     const lab = shortTitle(it.ev), add = (k, cont) => (chips[k] = chips[k] || []).push({ cat: it.ev.cat, lab, done, cont, full: it.ev.title });
     if (it.s >= gsS && it.s <= geS) add(it.s, false);
-    if (win && !done) for (let d = addD(parse(it.s), 1); fmt(d) <= it.e && fmt(d) <= geS; d = addD(d, 1)) if (d.getDay() === 0 && fmt(d) >= gsS) add(fmt(d), true);   // 기간 일정은 매주 첫 칸에 이어짐 표시
   }
   const order = Object.keys(CATS);
   let h = `<div class="cal-wd">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="cal-grid">`;
@@ -314,7 +313,7 @@ function calCard() {
   let h = `<div class="card"><div class="cal-nav"><button class="btn ghost" data-cal="prev" aria-label="이전">‹</button><h2>${label}</h2><button class="btn ghost" data-cal="next" aria-label="다음">›</button></div>
     ${modeRow(c)}`;
   h += c.mode === 'm' ? monthGrid() : weekView();
-  h += `<div class="cal-legend">${Object.keys(CATS).map(k => `<span class="cat-${k}"><i class="cal-dot cat-${k}"></i>${CATS[k].n}</span>`).join('')}</div>`;
+  h += `<div class="cal-legend">${Object.keys(CATS).map(k => `<span class="cat-${k}"><i class="cal-dot cat-${k}"></i>${CATS[k].n}</span>`).join('')}</div><p class="small muted" style="margin:6px 0 0">이름표는 그 기간이 시작되는 날에 한 번만 나와요. 칸 아래의 색 막대는 맞을 수 있는 기간이에요(매주 맞는다는 뜻이 아니에요).</p>`;
   if (c.settings.wonder && !c.settings.due) h += `<div class="notice">출산예정일을 설정에 입력하면 원더윅스(참고용) 일정이 표시돼요.</div>`;
   return h + '</div>';
 }
