@@ -20,7 +20,7 @@ function load(){
   }catch(e){return defaults()}
 }
 let S=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.Sync)Sync.touch()}
 /* 화면 색: 기본은 폰 설정과 상관없이 밝은 크림 파스텔. 설정에서 어둡게/폰 설정 따르기 선택 */
 const DARKMQ=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
 function applyTheme(){
@@ -494,7 +494,7 @@ const TABS=[['home','홈'],['cal','달력'],['analysis','분석'],['guide','가�
 function renderTop(){
   const p=S.profile;
   $('#top').innerHTML=`<span class="brand"><i></i>${esc(p.birth?babyName():'아기')} 데일리</span>`+
-    (p.birth?`<button class="gear" data-act="settings" aria-label="설정" aria-pressed="${S.tab==='settings'}">${ico('gear')}</button>`:'');
+    (p.birth?`<span class="topr">${window.Sync?Sync.dot():''}<button class="gear" data-act="settings" aria-label="설정" aria-pressed="${S.tab==='settings'}">${ico('gear')}</button></span>`:'');
 }
 function renderTabs(){
   $('#tabs').innerHTML='<div>'+TABS.map(([id,l])=>`<button data-tab="${id}" ${S.tab===id?'aria-current="page"':''}><span class="pill">${ico(id)}</span>${l}</button>`).join('')+'</div>';
@@ -512,11 +512,12 @@ function render(keep){
   window.scrollTo(0,keep?y:0);
 }
 function viewSetup(){
-  return `<div class="card"><h2>처음 설정</h2><p class="muted small" style="margin-top:0">아기 정보는 이 폰에만 저장돼요. 월령에 맞는 기준과 접종 일정을 계산하는 데 쓰여요.</p>
+  return `<div class="card"><h2>처음 설정</h2><p class="muted small" style="margin-top:0">아기 정보는 이 폰에만 저장돼요(가족 동기화를 켜기 전까지). 월령에 맞는 기준과 접종 일정을 계산하는 데 쓰여요.</p>
    <label for="pName">아기 이름(또는 별명)</label><input type="text" id="pName" placeholder="예: 우리 아기">
    <label for="pBirth">생년월일</label><input type="date" id="pBirth">
    <label for="pGender">성별 (성장곡선 기준)</label><select id="pGender"><option value="M">남아</option><option value="F">여아</option></select>
-   <div style="margin-top:14px"><button class="btn" data-act="saveprofile">시작하기</button></div></div>`;
+   <div style="margin-top:14px"><button class="btn" data-act="saveprofile">시작하기</button></div></div>
+   ${window.Sync&&Sync.available()?`<div class="card"><h2>가족이 이미 쓰고 있나요?</h2><p class="small muted" style="margin-top:0">가족에게 받은 초대 링크를 열거나, 초대 코드를 입력하면 같은 기록을 볼 수 있어요.</p><button class="btn ghost" data-act="syncjoin">초대 코드로 참여</button></div>`:''}`;
 }
 const disclaimer=()=>`<p class="notice">이 앱의 평가는 일반적인 가이드를 바탕으로 한 참고용이며 진단이나 치료를 대신하지 않아요. 걱정되는 점은 소아청소년과 의사와 상담하세요.</p>`;
 function openSheet(html){$('#modal').innerHTML=`<div class="sheet-bg" data-act="closesheet"><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;const sh=$('#modal .sheet');if(sh)sh.focus({preventScroll:true})}
@@ -720,14 +721,15 @@ function viewSettings(){
    <label for="pBirth">생년월일</label><input type="date" id="pBirth" value="${esc(p.birth)}">
    <label for="pGender">성별 (성장곡선 기준)</label><select id="pGender"><option value="M" ${p.gender!=='F'?'selected':''}>남아</option><option value="F" ${p.gender==='F'?'selected':''}>여아</option></select>
    <div style="margin-top:14px"><button class="btn" data-act="saveprofile">저장</button></div></div>`;
+  h+=window.Sync?Sync.card():'';
   h+=`<div class="card"><h2>화면 색</h2><div class="seg" role="group" aria-label="화면 색">${[['light','밝게'],['dark','어둡게'],['auto','폰 설정 따르기']].map(([v,l])=>`<button data-act="theme" data-v="${v}" class="${(S.theme||'light')===v?'on':''}" aria-pressed="${(S.theme||'light')===v}">${l}</button>`).join('')}</div>
    <p class="small muted" style="margin:8px 0 0">기본은 폰이 다크 모드여도 크림색 파스텔로 보여요.</p></div>`;
   h+=`<div class="card"><h2>베이비타임 기록</h2><p class="muted small" style="margin-top:0">${n?`지금 ${n.toLocaleString('ko-KR')}건이 들어 있어요.`:'아직 가져온 기록이 없어요.'} 새로 내보낸 파일을 가져오면 겹치는 기록은 한 번만 들어가요.</p>
    <div class="row"><button class="btn" data-act="import">기록 가져오기</button><button class="btn ghost" data-act="sample">샘플 데이터 넣기</button>${S.records.some(x=>x.sample)?'<button class="btn ghost" data-act="clearsample">샘플 지우기</button>':''}</div>
    ${n?`<div class="row" style="margin-top:10px"><button class="btn sec" data-act="recs">가져온 기록 보기 (${n.toLocaleString('ko-KR')}건)</button></div>`:''}</div>`;
-  h+=`<div class="card"><h2>백업과 복원</h2><p class="small muted" style="margin-top:0">모든 정보는 이 기기의 브라우저에만 저장돼요(서버로 전송되지 않음). 달력 체크도 함께 담겨요. 폰을 바꾸거나 앱을 지우기 전에 백업하세요.</p>
+  h+=`<div class="card"><h2>백업과 복원</h2><p class="small muted" style="margin-top:0">가족 동기화를 켜지 않으면 모든 정보는 이 기기의 브라우저에만 저장돼요(서버로 전송되지 않음). 켜면 암호화한 사본이 가족 방에 저장돼요. 달력 체크도 함께 담겨요. 폰을 바꾸거나 앱을 지우기 전에 백업하세요.</p>
    <div class="row"><button class="btn sec" data-act="export">백업 파일 저장</button><button class="btn sec" data-act="importjson">백업 불러오기</button></div><input type="file" id="jsonFile" accept=".json,application/json" hidden></div>`;
-  h+=`<div class="card"><h2>모두 지우기</h2><p class="small muted" style="margin-top:0">이 기기에 저장된 아기 정보, 기록, 달력 체크가 모두 지워져요.</p><button class="btn danger" data-act="reset">전체 삭제</button></div>`;
+  h+=`<div class="card"><h2>모두 지우기</h2><p class="small muted" style="margin-top:0">이 기기에 저장된 아기 정보, 기록, 달력 체크가 모두 지워져요. 가족 동기화 중이면 연결이 먼저 끊기고, 가족 폰과 서버의 기록은 그대로 남아요.</p><button class="btn danger" data-act="reset">전체 삭제</button></div>`;
   return h;
 }
 
@@ -926,14 +928,15 @@ document.addEventListener('click',e=>{
     S.records.push(...sampleData());S.tab='analysis';S.sub='sum';save();closeSheet();render();toast('샘플 데이터를 넣었어요. 설정에서 지울 수 있어요')}
   else if(a==='clearsample'){S.records=S.records.filter(x=>!x.sample);save();render(true);toast('샘플 데이터를 지웠어요')}
   else if(a==='reset'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='정말 전부 삭제? 한 번 더 누르세요';return}
-    S=defaults();save();render()}
+    if(window.Sync&&Sync.on())Sync.leave();S=defaults();save();render()}
   else if(a==='saveprofile'){const n=$('#pName').value.trim()||'우리 아기',b=$('#pBirth').value;
     if(b)S.profile.birth=b;S.profile.name=n;S.profile.gender=$('#pGender').value;if(S.tab==='settings')S.tab=S.prev&&S.prev!=='settings'?S.prev:'home';save();render();toast('저장했어요')}
   else if(a==='parse')runParse();
   else if(a==='applyimport'&&pending){const n=pending.length;S.records.push(...pending);pending=null;S.tab='analysis';S.sub='sum';save();closeSheet();render();toast(`${n}건을 추가했어요`)}
   else if(a==='export'){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const u=URL.createObjectURL(blob);
     const l=document.createElement('a');l.href=u;l.download=`seungwoo-backup-${dkey(Date.now())}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-  else if(a==='importjson')$('#jsonFile').click();
+  else if(a==='importjson'){if(window.Sync&&Sync.on()&&!confirm('가족 동기화 중이에요. 백업을 불러오면 그 내용이 가족 폰에도 반영돼요. 계속할까요?'))return;$('#jsonFile').click()}
+  else if(a&&a.indexOf('sync')===0&&window.Sync)Sync.act(a,el);
 });
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -944,3 +947,4 @@ document.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
+if(window.Sync)Sync.offerJoin();
