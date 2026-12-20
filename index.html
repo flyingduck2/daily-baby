@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>승우 데일리</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#FFF8F0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#2A2536" media="(prefers-color-scheme: dark)">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" id="themeColor" content="#FFF8F0">
+<script>/* 첫 화면이 깜빡이지 않도록 저장된 화면 색을 미리 적용 (기본은 밝은 크림색) */
+try{var _s=JSON.parse(localStorage.getItem('seungwoo-baby-v1')||'{}'),_t=_s.theme||'light';if(_t==='auto')_t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=_t;document.getElementById('themeColor').content=_t==='dark'?'#2A2536':'#FFF8F0'}catch(e){document.documentElement.dataset.theme='light'}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="승우 데일리">

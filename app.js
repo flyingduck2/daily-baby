@@ -8,7 +8,7 @@ const f1=x=>x==null||isNaN(x)?'-':String(Math.round(x*10)/10);
 const f0=x=>x==null||isNaN(x)?'-':String(Math.round(x));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const TAB_IDS=['home','cal','analysis','guide','settings'];
-function defaults(){return{profile:{name:'',birth:'',gender:'M'},records:[],vax:{},ms:{},tab:'home',sub:'sum',prev:'home',gm:'w'}}
+function defaults(){return{profile:{name:'',birth:'',gender:'M'},records:[],vax:{},ms:{},tab:'home',sub:'sum',prev:'home',gm:'w',theme:'light'}}
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(KEY)),s=j?Object.assign(defaults(),j):defaults();
@@ -21,6 +21,16 @@ function load(){
 }
 let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* 화면 색: 기본은 폰 설정과 상관없이 밝은 크림 파스텔. 설정에서 어둡게/폰 설정 따르기 선택 */
+const DARKMQ=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+function applyTheme(){
+  let t=S.theme||'light';if(t==='auto')t=DARKMQ&&DARKMQ.matches?'dark':'light';
+  document.documentElement.dataset.theme=t;
+  const m=document.getElementById('themeColor');if(m)m.content=t==='dark'?'#2A2536':'#FFF8F0';
+}
+if(DARKMQ&&DARKMQ.addEventListener)DARKMQ.addEventListener('change',()=>{if(S.theme==='auto')applyTheme()});
+/* 태어난 날을 1일로 세는 국내 관례(달력의 '기념일 일수 기준' 설정을 따라요) */
+const dayNo=a=>a.totalDays+((S.cal&&S.cal.settings&&S.cal.settings.dayBase===0)?0:1);
 const startOfDay=ms=>{const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime()};
 const dkey=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const tstr=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -490,6 +500,7 @@ function renderTabs(){
   $('#tabs').innerHTML='<div>'+TABS.map(([id,l])=>`<button data-tab="${id}" ${S.tab===id?'aria-current="page"':''}><span class="pill">${ico(id)}</span>${l}</button>`).join('')+'</div>';
 }
 function render(keep){
+  applyTheme();
   const y=window.scrollY;
   renderTop();
   if(!S.profile.birth){$('#tabs').innerHTML='';$('#view').innerHTML=viewSetup();window.scrollTo(0,0);return}
@@ -558,9 +569,9 @@ function todayCard(){
 function viewHome(){
   const a=ageInfo(),g=stageFor(a.months),hasRec=S.records.some(x=>x.t!=='growth'&&x.t!=='med');
   if(window.Cal&&Cal.load)Cal.load();
-  let h=`<section class="hero" aria-label="${esc(babyName())} 생후 ${a.totalDays}일">${mobileSvg()}
+  let h=`<section class="hero" aria-label="${esc(babyName())} 생후 ${dayNo(a)}일">${mobileSvg()}
     <p class="who">${esc(subj(babyName()))} 세상에 온 지</p>
-    <p class="days"><b>${a.totalDays}</b><span>일</span></p>
+    <p class="days"><b>${dayNo(a)}</b><span>일</span></p>
     <div class="ages"><span>${a.weeks}주 ${a.wdays}일</span><span>${a.months}개월 ${a.days}일</span></div></section>`;
   if(hasRec){
     const R=buildReport();
@@ -709,6 +720,8 @@ function viewSettings(){
    <label for="pBirth">생년월일</label><input type="date" id="pBirth" value="${esc(p.birth)}">
    <label for="pGender">성별 (성장곡선 기준)</label><select id="pGender"><option value="M" ${p.gender!=='F'?'selected':''}>남아</option><option value="F" ${p.gender==='F'?'selected':''}>여아</option></select>
    <div style="margin-top:14px"><button class="btn" data-act="saveprofile">저장</button></div></div>`;
+  h+=`<div class="card"><h2>화면 색</h2><div class="seg" role="group" aria-label="화면 색">${[['light','밝게'],['dark','어둡게'],['auto','폰 설정 따르기']].map(([v,l])=>`<button data-act="theme" data-v="${v}" class="${(S.theme||'light')===v?'on':''}" aria-pressed="${(S.theme||'light')===v}">${l}</button>`).join('')}</div>
+   <p class="small muted" style="margin:8px 0 0">기본은 폰이 다크 모드여도 크림색 파스텔로 보여요.</p></div>`;
   h+=`<div class="card"><h2>베이비타임 기록</h2><p class="muted small" style="margin-top:0">${n?`지금 ${n.toLocaleString('ko-KR')}건이 들어 있어요.`:'아직 가져온 기록이 없어요.'} 새로 내보낸 파일을 가져오면 겹치는 기록은 한 번만 들어가요.</p>
    <div class="row"><button class="btn" data-act="import">기록 가져오기</button><button class="btn ghost" data-act="sample">샘플 데이터 넣기</button>${S.records.some(x=>x.sample)?'<button class="btn ghost" data-act="clearsample">샘플 지우기</button>':''}</div>
    ${n?`<div class="row" style="margin-top:10px"><button class="btn sec" data-act="recs">가져온 기록 보기 (${n.toLocaleString('ko-KR')}건)</button></div>`:''}</div>`;
@@ -901,6 +914,7 @@ document.addEventListener('click',e=>{
   if(a==='settings'){if(S.tab==='settings')S.tab=S.prev&&S.prev!=='settings'?S.prev:'home';else{S.prev=S.tab;S.tab='settings'}save();render();}
   else if(a==='import')openImport();
   else if(a==='recs')openRecs();
+  else if(a==='theme'){S.theme=el.dataset.v;save();render(true)}
   else if(a==='delrec'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='한 번 더';return}S.records=S.records.filter(x=>x.id!==el.dataset.id);save();openRecs();render(true);toast('지웠어요')}
   else if(a==='clearrecs'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='정말 모두 지울까요? 한 번 더';return}const n=S.records.filter(x=>x.t!=='growth').length;S.records=S.records.filter(x=>x.t==='growth');save();closeSheet();render(true);toast(n+'건을 지웠어요 (몸무게·키 기록은 그대로예요)')}
   else if(a==='callist'){if(window.Cal&&Cal.openList)Cal.openList();S.tab='cal';save();render()}
