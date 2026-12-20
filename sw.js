@@ -1,6 +1,7 @@
-const V = 'seungwoo-v3';
+const V = 'seungwoo-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
-  './calendar.js', './calendar.css',
+  './app.js', './style.css', './appliance.js', './calendar.js', './calendar.css',
+  './fonts/Jua-subset.woff2', './fonts/GowunDodum-subset.woff2',
   './data/schedules/vaccines.json', './data/schedules/checkups.json', './data/schedules/anniversaries.json',
   './data/schedules/weaning.json', './data/schedules/wonderweeks.json'];
 self.addEventListener('install', e => {

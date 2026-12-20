@@ -70,9 +70,11 @@ function loadData() {
   if (DATA || LOADING) return;
   LOADING = true;
   Promise.all(FILES.map(f => fetch('data/schedules/' + f + '.json').then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); })))
-    .then(a => { DATA = a; LOADING = false; repaint(); })
+    .then(a => { DATA = a; LOADING = false; repaint(); if ((S.tab === 'home' || S.tab === 'analysis') && typeof render === 'function') render(true); })
     .catch(e => { ERR = String((e && e.message) || e); LOADING = false; repaint(); });
 }
+// 홈 화면이 데이터를 미리 불러올 수 있게
+function load() { ensure(); loadData(); }
 
 /* ---------- 기준 일정 → 승우 날짜 계산 ---------- */
 // 오프셋: {y,m}=년·개월, {w}=주, {days}=일(0=기준일), {day}=n번째 날(태어난 날=1일 또는 0일), {date}=고정 날짜
@@ -188,25 +190,18 @@ const repLabel = { weekly: '매주 반복', monthly: '매월 반복', yearly: '�
 
 function row(it) {
   const ev = it.ev, st = stat(ev), done = st === 'done';
-  const sub = [it.e > it.s ? `${md(it.s)} ~ ${md(it.e)}${ev.endEst && !ev.ovr ? '(종료일 예상)' : ''}` : '', repLabel[ev.repeat] || '', ev.note || ''].filter(Boolean).join(' · ');
+  const range = it.e > it.s ? `${md(it.s)} ~ ${md(it.e)}${ev.endEst && !ev.ovr ? ' (종료일 예상)' : ''}` : '';
+  const sub = [range, repLabel[ev.repeat] || ''].filter(Boolean).join(', ');
   const box = ev.check
     ? `<input type="checkbox" data-cal-tick="${esc(ev.id)}" ${done ? 'checked' : ''} aria-label="${esc(ev.title)} 완료 표시">`
     : '<span class="sp"></span>';
+  const clamp = 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden';
   return `<div class="cal-row cat-${ev.cat}${done ? ' is-done' : ''}">${box}<span class="cal-ic">${svg(ev.cat)}</span>
-    <button class="cal-main" data-cal="open" data-id="${esc(ev.id)}"><b>${esc(ev.title)}</b>${sub ? `<span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(sub)}</span>` : ''}</button>${badge(it)}</div>`;
+    <button class="cal-main" data-cal="open" data-id="${esc(ev.id)}"><b>${esc(ev.title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${ev.note ? `<span style="${clamp}">${esc(ev.note)}</span>` : ''}</button>${badge(it)}</div>`;
 }
 function sortItems(a) {
   const order = Object.keys(CATS);
   return a.slice().sort((x, y) => order.indexOf(x.ev.cat) - order.indexOf(y.ev.cat) || x.s.localeCompare(y.s));
-}
-
-function hero() {
-  const c = ensure(), t = today(), n = diff(S.profile.birth, t) + c.settings.dayBase;
-  const a = typeof ageInfo === 'function' ? ageInfo() : null;
-  const nx = templates().filter(e => e.cat === 'anniv' && e.id.indexOf('anniv:mb-') !== 0 && e.start >= t)[0];
-  return `<div class="card cal-hero"><div class="eyebrow">${esc(S.profile.name || '우리 아기')} · ${kdate(t)}</div>
-    <div class="big"><b>생후 ${n}일째</b><span>${a ? `${a.months}개월 ${a.days}일 · ${a.weeks}주` : ''}</span></div>
-    ${nx ? `<div class="next">${esc(nx.title)}까지 <b style="color:var(--ink)">${diff(t, nx.start)}일</b> (${nx.start})</div>` : ''}</div>`;
 }
 
 function monthGrid() {
@@ -299,12 +294,12 @@ function sourcesCard() {
 function view() {
   ensure(); loadData();
   if (!S.profile.birth) return '<div class="card">먼저 아기 정보를 설정해 주세요.</div>';
-  let h = hero();
+  let h = '';
   if (!DATA) return h + `<div class="card"><p class="muted" style="margin:0">${ERR ? '일정 데이터를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 열어 주세요. (' + esc(ERR) + ')' : '일정을 만드는 중이에요…'}</p></div>`;
-  h += calCard();
+  h += lateCard() + calCard();
   if (ensure().mode === 'm') h += dayCard();
   else h += `<div class="card"><button class="btn sec" data-cal="add">+ 일정 추가</button></div>`;
-  h += upcomingCard() + lateCard() + settingsCard() + sourcesCard();
+  h += upcomingCard() + settingsCard() + sourcesCard();
   return h + (typeof disclaimer === 'function' ? disclaimer() : '');
 }
 
@@ -438,5 +433,16 @@ document.addEventListener('toggle', e => {
   if (e.target.id === 'calSrc') SRCOPEN = e.target.open;
 }, true);
 
-window.Cal = { view, templates, between, stat, _reset() { CACHE = { key: '', list: [] }; } };
+// 홈·분석 화면용: 앞으로 N일 안에 시작했거나 시작할 접종·검진 (아직 체크 안 한 것)
+function soon(days) {
+  const t = today(), end = fmt(addD(parse(t), days));
+  return between(t, end).filter(it => it.ev.check && CHECKABLE[it.ev.cat] && stat(it.ev) === 'todo')
+    .sort((a, b) => a.s.localeCompare(b.s))
+    .map(it => ({
+      id: it.ev.id, cat: it.ev.cat, title: it.ev.title,
+      when: it.s <= t ? `지금 받을 수 있는 기간이에요${it.e > it.s ? ` (${md(it.e)}까지${it.ev.endEst && !it.ev.ovr ? ', 종료일 예상' : ''})` : ''}` : `${md(it.s)}부터, D-${diff(t, it.s)}`
+    }));
+}
+const lateCount = () => lateItems().length;
+window.Cal = { view, load, soon, lateCount, templates, between, stat, _reset() { CACHE = { key: '', list: [] }; } };
 })();
