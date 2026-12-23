@@ -355,12 +355,18 @@ function sourcesCard() {
     <p class="small muted">기준 일정은 data/schedules/*.json 파일로 따로 관리돼서, 지침이 바뀌면 파일만 고치면 됩니다. 실제 접종 기록의 기준은 질병관리청 예방접종도우미입니다.</p></details>`;
 }
 
+function duePrompt() {
+  const s = ensure().settings; if (s.due || !s.wonder) return '';
+  return `<div class="card cal-due"><b>원더윅스를 보려면 출산예정일이 필요해요</b>
+    <div class="small">원더윅스는 태어난 날이 아니라 출산예정일을 기준으로 계산해요. 입력하면 달력에 도약기가 표시돼요.</div>
+    <div class="row" style="margin-top:10px"><input type="date" id="calDueQuick" aria-label="출산예정일" style="flex:1;min-width:0"><button class="btn mini" data-cal="due-save">저장</button></div></div>`;
+}
 function view() {
   ensure(); loadData();
   if (!S.profile.birth) return '<div class="card">먼저 아기 정보를 설정해 주세요.</div>';
   let h = '';
   if (!DATA) return h + `<div class="card"><p class="muted" style="margin:0">${ERR ? '일정 데이터를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 열어 주세요. (' + esc(ERR) + ')' : '일정을 만드는 중이에요…'}</p></div>`;
-  h += lateCard();
+  h += lateCard() + duePrompt();
   if (ensure().mode === 'l') h += listCard();
   else {
     h += calCard();
@@ -456,6 +462,13 @@ document.addEventListener('click', e => {
   } else if (a === 'today') { go(today()); SCROLLTODAY = c.mode === 'l'; repaint(); }
   else if (a === 'mode') { c.mode = el.dataset.m; SCROLLTODAY = c.mode === 'l'; save(); repaint(); }
   else if (a === 'filter') { c.filter = el.dataset.f; SCROLLTODAY = true; save(); repaint(); }
+  else if (a === 'due-save') {
+    const d = val('calDueQuick');
+    if (!d) { alert('출산예정일을 골라 주세요.'); return; }
+    const gap = Math.abs((parse(d) - parse(S.profile.birth)) / 864e5);
+    if (gap > 120 && !confirm('출산예정일이 생일과 4개월 넘게 차이 나요. 이 날짜로 저장할까요?')) return;
+    c.settings.due = d; save(); repaint();
+  }
   else if (a === 'open') openEv(id);
   else if (a === 'add') openSheet(sheetEv(null, v.sel));
   else if (a === 'late') openSheet(sheetLate());

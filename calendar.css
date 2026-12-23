@@ -92,3 +92,7 @@
 .btn.add{flex:none;width:44px;padding:0;font-size:24px;line-height:1;background:var(--accent);color:var(--accent-ink)}
 .cal-late{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:var(--warn-soft);border-color:transparent}
 .cal-late-t{flex:1;min-width:0}.cal-late-t b{font:16px/1.4 var(--f-title);margin-right:6px}.cal-late .small{margin-top:2px}
+
+.cal-due{background:var(--k-wonder);border-color:transparent;color:var(--cz-ink)}
+.cal-due b{display:block;font:16px/1.4 var(--f-title);margin-bottom:2px}
+.cal-due input[type=date]{background:var(--card)}
