@@ -403,8 +403,11 @@ function sheetTpl(ev) {
   if (ev.note) h += `<p style="margin:10px 0 0">${esc(ev.note)}</p>`;
   if (ev.details.length) h += `<ul>${ev.details.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   if (ev.check) {
+    const orig = ev.orig.end ? `${md(ev.orig.start)} ~ ${md(ev.orig.end)}` : md(ev.orig.start);
+    if (st !== 'done') h += `<h3>예약한 날짜</h3><p class="small muted" style="margin:0 0 4px">권장 기간은 ${orig}이에요. 병원에 예약했다면 날짜를 적어 두세요. 달력에 그 날짜로 표시되고, 몇 일 남았는지도 알려 드려요. 비우고 저장하면 권장 기간으로 돌아가요.</p>
+      <input type="date" id="calAp" value="${ev.ovr && !ev.end ? esc(ev.start) : ''}" aria-label="예약한 날짜">`;
     h += `<h3>기록</h3><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:4px 0"><input type="checkbox" id="calDone" style="width:20px;height:20px;accent-color:var(--accent)" ${st === 'done' ? 'checked' : ''}>완료했어요</label>
-      <label for="calAd">실제 날짜</label><input type="date" id="calAd" value="${esc(d && d.date || '')}" max="${t}">
+      <label for="calAd">실제로 맞은(다녀온) 날짜 <span class="muted small">· 오늘까지만 고를 수 있어요</span></label><input type="date" id="calAd" value="${esc(d && d.date || '')}" max="${t}">
       <label for="calPl">병원·장소</label><input type="text" id="calPl" value="${esc(d && d.place || '')}" placeholder="예: 우리동네소아과">
       <label for="calMe">메모</label><textarea id="calMe" style="min-height:70px" placeholder="예: 접종 후 미열, 다음 접종 안내">${esc(d && d.memo || '')}</textarea>
       <details style="margin-top:10px"><summary>기간 수정</summary><p class="small muted" style="margin:6px 0 0">건강검진 종료일처럼 정확한 날짜를 확인했다면 여기에 입력하세요. 종료일을 비우면 하루짜리 일정이 됩니다.</p>
@@ -478,7 +481,9 @@ document.addEventListener('click', e => {
     save(); closeSheet(); repaint();
   } else if (a === 'save-tpl') {
     const ev = findEv(id); if (!ev) return;
-    const s = val('calS'), en = val('calE');
+    let s = val('calS'), en = val('calE');
+    const ap = $('#calAp');                                   // 예약한 날짜를 바꿨다면 그 날짜가 우선
+    if (ap && ap.value !== ap.defaultValue) { if (ap.value) { s = ap.value; en = ''; } else { s = ev.orig.start; en = ev.orig.end || ''; } }
     if (!s || (en && en < s)) { alert('시작일과 종료일을 확인해 주세요. 종료일은 시작일보다 빠를 수 없어요.'); return; }
     if ($('#calDone').checked) c.done[id] = { date: val('calAd'), place: val('calPl').trim(), memo: val('calMe').trim() };
     else delete c.done[id];
